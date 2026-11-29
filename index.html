@@ -11,30 +11,34 @@
   #scene{position:fixed;inset:0;touch-action:none}
   #scene canvas{display:block}
   .hud{position:fixed;left:0;right:0;pointer-events:none;z-index:5}
-  #topbar{top:0;padding:10px 12px 0}
-  h1{font-size:19px;text-align:center;margin:2px 0 1px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-  .sub{text-align:center;font-size:11px;opacity:.85;margin:0 0 8px}
-  .bar{display:flex;justify-content:space-between;align-items:center;background:rgba(10,4,30,.55);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px;backdrop-filter:blur(3px)}
+  /* ===== TOP STACK: slim HUD row + ONE compact hint chip + one message line (<= ~15% height) ===== */
+  #topbar{top:0;padding:6px 10px 0}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(10,4,30,.55);border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px;backdrop-filter:blur(3px)}
   .bar .t{color:#ffe066}.bar .t.low{color:#ff6b6b;animation:blink .5s infinite alternate}
   @keyframes blink{from{opacity:1}to{opacity:.4}}
-  .combo{font-size:12px;color:#ffe066}
-  #midbar{top:118px;padding:0 12px}
-  .hint{pointer-events:auto;background:rgba(20,8,50,.55);border-radius:16px;padding:8px 12px;text-align:center;backdrop-filter:blur(3px)}
-  .hint .emoji{font-size:34px;line-height:1}
-  .hint .vi{font-size:16px;font-weight:700}
-  .hint .en{font-size:12px;opacity:.85}
-  .hint button{margin-top:5px;border:0;border-radius:999px;padding:6px 14px;font-weight:700;background:#ffd93d;color:#4a2c00;cursor:pointer;min-height:36px}
-  #slotsMsg{text-align:center;font-size:13px;min-height:18px;margin-top:7px;text-shadow:0 1px 6px rgba(0,0,0,.8);padding:0 6px}
-  #banter{margin:9px auto 0;max-width:92%;background:#fff;color:#33240a;border-radius:16px;padding:9px 14px;font-size:14px;font-weight:700;text-align:center;position:relative;opacity:0;transform:scale(.92) translateY(-4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-  #banter.show{opacity:1;transform:scale(1) translateY(0)}
-  #banter::before{content:"";position:absolute;top:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}
-  #botbar{bottom:0;padding:0 12px 12px}
-  .isle-label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.8);margin-bottom:8px}
+  .combo{font-size:11px;color:#ffe066}
+  .langseg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:999px;padding:2px;pointer-events:auto;flex:none}
+  .langseg button{border:0;background:transparent;color:#fff;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer;min-height:28px;line-height:1}
+  .langseg button.on{background:#ffd93d;color:#4a2c00}
+  #hintChip{pointer-events:auto;display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:5px auto 0;background:rgba(20,8,50,.55);border-radius:999px;padding:4px 6px 4px 12px;backdrop-filter:blur(3px)}
+  #hintChip .emoji{font-size:20px;line-height:1}
+  #hintName{font-size:15px;font-weight:800;white-space:nowrap}
+  #hintAlt{font-size:12px;opacity:.85;white-space:nowrap}
+  #speakBtn{border:0;border-radius:50%;width:38px;height:38px;flex:none;font-size:17px;background:#ffd93d;color:#4a2c00;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  #slotsMsg{text-align:center;font-size:12.5px;min-height:17px;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.85);padding:0 8px}
+  /* banter = slim toast pinned at top under the stack, never covering island/slots */
+  #banter{position:fixed;top:120px;left:50%;transform:translateX(-50%) scale(.94);z-index:6;pointer-events:none;width:max-content;max-width:92%;background:#fff;color:#33240a;border-radius:14px;padding:7px 13px;font-size:13.5px;font-weight:700;text-align:center;opacity:0;transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #banter.show{opacity:1;transform:translateX(-50%) scale(1)}
+  /* ===== BOTTOM: one slim label row + one button row ===== */
+  #botbar{bottom:0;padding:0 10px 10px}
+  .isle-label{font-size:12px;font-weight:700;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.8);margin-bottom:6px}
   .tools{display:flex;gap:8px;pointer-events:auto}
   .tools button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:800;font-size:14px;cursor:pointer;min-height:56px}
   #trashBtn{background:#ef4444;color:#fff}
   #helpBtn{background:rgba(30,16,70,.75);color:#fff}
   .overlay{position:fixed;inset:0;background:rgba(20,5,45,.9);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+  #ovLang{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.22)}
+  #ovLang button{font-size:13px;padding:8px 14px;min-height:36px}
   .card{background:#fff;color:#222;border-radius:20px;padding:22px;max-width:400px;width:100%;text-align:center;max-height:92vh;overflow:auto}
   .card h2{margin:0 0 8px;font-size:22px}
   .card p{font-size:15px;line-height:1.55;margin:8px 0}
@@ -44,7 +48,6 @@
   .stars{font-size:34px;letter-spacing:4px}
   .confetti{position:fixed;pointer-events:none;font-size:22px;z-index:20;animation:fall 1.2s ease-in forwards}
   @keyframes fall{to{transform:translateY(120px) rotate(200deg);opacity:0}}
-  .foot{text-align:center;font-size:11px;opacity:.75;margin-top:8px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 </style>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
 </head>
@@ -52,57 +55,182 @@
 <div id="scene"></div>
 
 <div class="hud" id="topbar">
-  <h1>🏮 XẾP CHỮ 3D</h1>
-  <p class="sub">Bản mẫu 3D thật • Đảo Làng Quê • MokoStar Studio</p>
   <div class="bar">
     <span>⏱ <span class="t" id="timer">60</span>s</span>
     <span id="hearts">❤️❤️❤️</span>
     <span>⭐ <span id="score">0</span> <span class="combo" id="combo"></span></span>
+    <span class="langseg" id="hudLang"><button data-l="vi" type="button">VI</button><button data-l="en" type="button">EN</button></span>
   </div>
-</div>
-
-<div class="hud" id="midbar">
-  <div class="hint">
-    <div class="emoji" id="hintEmoji">🐱</div>
-    <div class="vi" id="hintVi">con mèo</div>
-    <div class="en" id="hintEn">CAT — xếp thành từ tiếng Việt</div>
-    <button id="speakBtn">🔊 Nghe phát âm</button>
+  <div id="hintChip">
+    <span class="emoji" id="hintEmoji">🐱</span>
+    <span id="hintName">con mèo</span>
+    <span id="hintAlt">· CAT</span>
+    <button id="speakBtn" type="button" title="Nghe phát âm" aria-label="Nghe phát âm">🔊</button>
   </div>
   <div id="slotsMsg">Chạm 1 khối chữ, rồi chạm 1 ô trống để lắp.</div>
-  <div id="banter"></div>
 </div>
+<div id="banter"></div>
 
 <div class="hud" id="botbar">
-  <div class="isle-label"><span>🏝️ Đảo — chữ rơi xuống đây</span><span id="capLabel">0/12</span></div>
+  <div class="isle-label"><span id="isleLeft">🏝️ Màn 1/3 — Đảo</span><span id="capLabel">0/12</span></div>
   <div class="tools">
     <button id="trashBtn">🗑️ Dọn chữ thừa (+5đ)</button>
     <button id="helpBtn">❓ Cách chơi</button>
   </div>
-  <p class="foot">Màn <span id="lvLabel">1</span>/3 • Khối úp mặt: chạm đúp để lật • Lắp sai −3 giây • Kéo thả khối cũng được • Bản mẫu thử cảm giác, chưa phải bản thương mại</p>
 </div>
 
-<div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+<div class="overlay" id="overlay">
+  <span class="langseg" id="ovLang"><button data-l="vi" type="button">VI</button><button data-l="en" type="button">EN</button></span>
+  <div class="card" id="card"></div>
+</div>
 
 <script type="module">
 import * as THREE from 'three';
 "use strict";
-/* Xếp Chữ 3D — bản mẫu 3D THẬT (three.js): 1 đảo voxel, 3 màn.
-   Màn 1 MÈO (dạy chơi) • Màn 2 BÁNH (chữ rơi nhanh + khối úp) • Màn 3 ẾCH (lắp dấu: E + mũ + sắc = Ế, có quái ăn chữ)
-   Mọi vật thể gameplay là mesh 3D thật; HUD là DOM phủ lên trên. */
-const LEVELS = [
-  { word:"MÈO", emoji:"🐱", vi:"con mèo", en:"CAT", time:60, fallMs:5000, cap:12,
-    letters:["M","È","O"], distractors:["A","B","N","T","U"] },
-  { word:"BÁNH", emoji:"🍰", vi:"cái bánh", en:"CAKE", time:60, fallMs:3200, cap:12,
-    letters:["B","Á","N","H"], distractors:["C","E","G","K","M","O"], flipped:true },
-  { word:"ẾCH", emoji:"🐸", vi:"con ếch", en:"FROG", time:75, fallMs:3000, cap:12,
-    letters:["E","C","H"], marks:["^","´"], markFor:{ "^":"mũ", "´":"sắc" },
-    distractors:["A","G","O","T","U"], monster:true }
-];
+/* Xếp Chữ 3D — bản mẫu 3D THẬT (three.js): 1 đảo voxel, 3 màn, 2 ngôn ngữ VI/EN.
+   VI: MÈO (dạy chơi) • BÁNH (chữ rơi nhanh + khối úp) • ẾCH (lắp dấu: E + mũ + sắc = Ế, có quái ăn chữ)
+   EN: CAT • CAKE (khối úp) • FROG (có quái, chữ thường — lắp dấu là cơ chế riêng của tiếng Việt)
+   Mọi vật thể gameplay là mesh 3D thật; HUD là DOM gọn phủ phía trên. */
+const LDEF = {
+  vi: [
+    { word:"MÈO", emoji:"🐱", name:"con mèo", nameAlt:"CAT", time:60, fallMs:5000, cap:12,
+      letters:["M","È","O"], distractors:["A","B","N","T","U"] },
+    { word:"BÁNH", emoji:"🍰", name:"cái bánh", nameAlt:"CAKE", time:60, fallMs:3200, cap:12,
+      letters:["B","Á","N","H"], distractors:["C","E","G","K","M","O"], flipped:true },
+    { word:"ẾCH", emoji:"🐸", name:"con ếch", nameAlt:"FROG", time:75, fallMs:3000, cap:12,
+      letters:["E","C","H"], marks:["^","´"], markFor:{ "^":"mũ", "´":"sắc" },
+      distractors:["A","G","O","T","U"], monster:true }
+  ],
+  en: [
+    { word:"CAT", emoji:"🐱", name:"cat", nameAlt:"con mèo", time:60, fallMs:5000, cap:12,
+      letters:["C","A","T"], distractors:["B","D","E","G","O","U"] },
+    { word:"CAKE", emoji:"🍰", name:"cake", nameAlt:"cái bánh", time:60, fallMs:3200, cap:12,
+      letters:["C","A","K","E"], distractors:["B","D","F","G","H","O"], flipped:true },
+    { word:"FROG", emoji:"🐸", name:"frog", nameAlt:"con ếch", time:75, fallMs:3000, cap:12,
+      letters:["F","R","O","G"], distractors:["A","C","E","H","T","U"], monster:true }
+  ]
+};
+const STR = {
+  vi: {
+    pageTitle:"Xếp Chữ 3D — Bản mẫu 3D (MokoStar Studio)",
+    trash:"🗑️ Dọn chữ thừa (+5đ)", help:"❓ Cách chơi",
+    level:"Màn", isleSuffix:" — Đảo", speakLabel:"Nghe phát âm",
+    tapHint:"Chạm 1 khối chữ, rồi chạm 1 ô trống để lắp.",
+    pickFirst:"Chạm 1 khối chữ ở đảo trước đã!",
+    slotDone:"Ô này xong rồi.",
+    msgFlipped:"Khối đang úp mặt! Chạm đúp (2 lần nhanh) để lật nó lên.",
+    flippedDone:"Lật khối lên rồi! Giờ chạm để chọn nó.",
+    eBaseOk:"Đúng rồi! Giờ gắn dấu mũ ^ lên chữ E.",
+    eNeedBase:"Ô đầu cần chữ E trước, rồi mới gắn dấu!",
+    hatOk:"Gắn mũ xong! Còn dấu sắc ´ nữa.",
+    eschDone:"Ế! Lắp dấu xong — tuyệt vời!",
+    wrongMark:(name, sym) => "Sai dấu rồi! Cần dấu " + name + " (" + sym + ").",
+    eschWaitMark:"Ô này đang chờ gắn dấu, không lắp chữ nữa!",
+    correctMsg:"Đúng! Khối khớp vào ô rồi.",
+    markOnPlain:"Khối dấu chỉ dùng cho chữ có dấu thôi!",
+    wrongLetter: ch => "Sai rồi! Ô này cần chữ " + ch + ".",
+    secSuffix:" (−3 giây)",
+    overflow:"⚠️ Đảo tràn chữ! Mất 1 tim.",
+    trashFirst:"Chạm 1 khối chữ thừa trước, rồi bấm 🗑️ để dọn.",
+    trashNeeded:"Khối này còn cần để xếp từ, đừng dọn!",
+    trashOk:"Dọn gọn đảo +5 điểm!",
+    monsterOut:"👹 Quái chạy ra! Chạm nó 3 lần để đuổi đi!",
+    monsterTap: n => "👹 Quái ăn chữ! Chạm thêm " + n + " lần nữa để đuổi nó!",
+    monsterGone:"Quái chạy mất! +50 điểm.",
+    eatenMsg: ch => "👹 Quái gặm mất khối '" + ch + "' rồi!",
+    reasonTime:"Hết giờ!",
+    reasonHearts:"Hết tim! Đảo tràn chữ / quái phá quá.",
+    winTitle: w => "Xong từ " + w + "!",
+    winBonus:(tb, sc) => "Thưởng từ +200, thưởng giờ +" + tb + " điểm.<br>Tổng điểm: <b>" + sc + "</b>",
+    nextLevel:"➡️ Màn tiếp theo", seeSummary:"🏆 Xem tổng kết",
+    sumTitle:"Bản mẫu xong!",
+    sumBody:(words, st, sc) => "Thầy xếp xong cả 3 từ: <b>" + words + "</b><br>Tổng sao: <b>" + st + "/9</b> • Tổng điểm: <b>" + sc + "</b>",
+    sumFeel:"Cảm giác này đã \"cuốn\" chưa thầy? Đồng hồ, chữ rơi, combo, quái ăn chữ và lắp dấu đều có mặt trong bản mẫu 3D này.",
+    again:"🔄 Chơi lại từ đầu",
+    loseTitle:"Chưa qua màn!",
+    curScore: sc => "Điểm hiện tại: <b>" + sc + "</b>",
+    retry:"🔄 Chơi lại màn này", restart:"Chơi lại từ đầu",
+    helpHTML(L, first){
+      return (first
+        ? '<div class="big">🏮</div><h2>XẾP CHỮ 3D</h2><p style="opacity:.65;margin-top:-4px">Bản mẫu 3D thật • Đảo Làng Quê • MokoStar Studio</p><h2>Cách chơi (30 giây)</h2>'
+        : '<div class="big">📖</div><h2>Cách chơi (30 giây)</h2>') +
+      '<p>👆 <b>Chạm khối chữ 3D</b> ở đảo (hoặc <b>kéo</b> nó), rồi <b>chạm ô phát sáng</b> để lắp.<br>' +
+      '⏱ Hết giờ là thua — lắp sai <b>−3 giây</b>, khối sai sẽ văng khỏi đảo.<br>' +
+      '🌊 Chữ rơi liên tục: đảo đầy (12 khối) là <b>mất 1 tim</b>. Chạm chữ thừa rồi bấm 🗑️ (hoặc kéo vào thùng đỏ) để dọn (+5đ).<br>' +
+      '🔥 Lắp đúng liên tiếp trong 5 giây → <b>combo nhân điểm</b>.<br>' +
+      (L.flipped ? '🔄 Khối úp mặt (chữ ngược): <b>chạm đúp</b> để lật.<br>' : '') +
+      (L.marks ? '✍️ Màn này lắp dấu: E → gắn mũ ^ → gắn sắc ´ = <b>Ế</b>.<br>' : '') +
+      (L.monster ? '👹 Quái ăn chữ 3D sẽ nhảy ra gặm khối — <b>chạm nó 3 lần</b> để đuổi!<br>' : '') +
+      '🏆 Thắng cả 3 màn là xong bản mẫu.</p>' +
+      '<button id="okBtn">▶️ ' + (first ? 'Bắt đầu chơi' : 'Đã hiểu') + '</button>';
+    }
+  },
+  en: {
+    pageTitle:"Letter Blocks 3D — 3D Prototype (MokoStar Studio)",
+    trash:"🗑️ Clear extras (+5pts)", help:"❓ How to play",
+    level:"Level", isleSuffix:" — Island", speakLabel:"Hear the word",
+    tapHint:"Tap a letter block, then tap an empty slot to place it.",
+    pickFirst:"Tap a letter block on the island first!",
+    slotDone:"That slot is already done.",
+    msgFlipped:"That block is face-down! Double-tap (2 quick taps) to flip it.",
+    flippedDone:"Flipped! Now tap to pick it up.",
+    eBaseOk:"Right! Now put the circumflex ^ on the E.",
+    eNeedBase:"This slot needs the letter E first, then the marks!",
+    hatOk:"Circumflex on! Now the acute accent ´.",
+    eschDone:"Ế! Marks complete — brilliant!",
+    wrongMark:(name, sym) => "Wrong mark! It needs the " + name + " (" + sym + ").",
+    eschWaitMark:"This slot is waiting for its marks — no more letters!",
+    correctMsg:"Correct! The block clicked into its slot.",
+    markOnPlain:"Mark blocks only go on letters that take marks!",
+    wrongLetter: ch => "Wrong! This slot needs the letter " + ch + ".",
+    secSuffix:" (−3 sec)",
+    overflow:"⚠️ Island overflow! Lost 1 heart.",
+    trashFirst:"Tap an extra block first, then press 🗑️ to clear it.",
+    trashNeeded:"This block is still needed for the word — don't clear it!",
+    trashOk:"Island tidied +5 points!",
+    monsterOut:"👹 The monster is out! Tap it 3 times to chase it off!",
+    monsterTap: n => "👹 Letter-eating monster! Tap it " + n + " more time(s) to chase it off!",
+    monsterGone:"The monster fled! +50 points.",
+    eatenMsg: ch => "👹 The monster munched the '" + ch + "' block!",
+    reasonTime:"Time's up!",
+    reasonHearts:"Out of hearts! The island overflowed / the monster caused too much chaos.",
+    winTitle: w => "Word complete: " + w + "!",
+    winBonus:(tb, sc) => "Word bonus +200, time bonus +" + tb + " pts.<br>Total score: <b>" + sc + "</b>",
+    nextLevel:"➡️ Next level", seeSummary:"🏆 See results",
+    sumTitle:"Prototype complete!",
+    sumBody:(words, st, sc) => "You finished all 3 words: <b>" + words + "</b><br>Total stars: <b>" + st + "/9</b> • Total score: <b>" + sc + "</b>",
+    sumFeel:"Does it feel gripping yet? The timer, letter rain, combos and the letter-eating monster are all in this 3D prototype.",
+    again:"🔄 Play again",
+    loseTitle:"Level not cleared!",
+    curScore: sc => "Current score: <b>" + sc + "</b>",
+    retry:"🔄 Retry this level", restart:"Restart from level 1",
+    helpHTML(L, first){
+      return (first
+        ? '<div class="big">🏮</div><h2>LETTER BLOCKS 3D</h2><p style="opacity:.65;margin-top:-4px">Real 3D prototype • Village Isle • MokoStar Studio</p><h2>How to play (30 seconds)</h2>'
+        : '<div class="big">📖</div><h2>How to play (30 seconds)</h2>') +
+      '<p>👆 <b>Tap a 3D letter block</b> on the island (or <b>drag</b> it), then <b>tap a glowing slot</b> to place it.<br>' +
+      '⏱ Run out of time and you lose — a wrong placement costs <b>−3 seconds</b> and the wrong block flies off the island.<br>' +
+      '🌊 Letters keep raining: a full island (12 blocks) costs <b>1 heart</b>. Tap an extra block then press 🗑️ (or drag it into the red bin) to clear it (+5 pts).<br>' +
+      '🔥 Place correct letters within 5 seconds of each other → <b>combo multiplies points</b>.<br>' +
+      (L.flipped ? '🔄 Face-down blocks (upside-down letters): <b>double-tap</b> to flip them.<br>' : '') +
+      (L.monster ? '👹 A 3D letter-eating monster will hop out and munch blocks — <b>tap it 3 times</b> to chase it off!<br>' : '') +
+      '🏆 Clear all 3 levels to finish the prototype.</p>' +
+      '<button id="okBtn">▶️ ' + (first ? 'Start playing' : 'Got it') + '</button>';
+    }
+  }
+};
+const LANG_KEY = "xc3d_lang";
+let lang = "vi";
+try { if(localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch(e){}
+let LEVELS = LDEF[lang];
+let S = STR[lang];
+
 let lv = 0, score = 0, starsTotal = 0, hearts = 3, timeLeft = 60;
 let tray = [], selected = null, timerId = null, monsterId = null, eatId = null;
 let combo = 0, lastCorrect = 0, monsterHits = 0, monsterActive = false, monsterGoneUntil = 0;
 let slotState = []; // per slot: {ch, done, marksGot:[]}
 let spawnQueue = [], nextDropAt = 0, levelRunning = false;
+let ovState = { kind:"help", first:true };
 
 const $ = id => document.getElementById(id);
 const setMsg = t => { $("slotsMsg").textContent = t; };
@@ -120,88 +248,166 @@ function beep(freq, dur=0.12, type="sine"){
 function speak(text){
   try{
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "vi-VN"; u.rate = 0.85;
+    u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = lang === "en" ? 0.95 : 0.85;
+    const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf(lang) === 0);
+    if(v) u.voice = v;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function slotHasBase(idx){ const s = slotState[idx]; return s.ch === "Ế" && s.marksGot.includes("E-base"); }
 
-/* ================= BANTER (thoại cà khịa kiểu Đảo Đèn Lồng) =================
-   Mỗi sự kiện ≥5 câu, rút ngẫu nhiên không lặp liền kề; hiện bong bóng thoại + đọc bằng speechSynthesis vi-VN (không có giọng Việt thì chỉ hiện chữ). */
+/* ================= BANTER (thoại cà khịa kiểu Đảo Đèn Lồng — VI + EN) =================
+   Mỗi sự kiện 6 câu/ngôn ngữ, rút ngẫu nhiên không lặp liền kề; hiện toast thoại + đọc bằng speechSynthesis đúng ngôn ngữ. */
 const BANTER = {
-  correct: [
-    "Đúng rồi đó! Tay nghề lên nhanh ghê.",
-    "Khớp như in! Con chữ này chờ bạn nãy giờ.",
-    "Chuẩn không cần chỉnh, đẹp như đáp án cuối sách.",
-    "Hay! Cứ đà này là đảo này xong sớm thôi.",
-    "Lắp một phát ăn ngay — có tố chất thợ xây chữ rồi đó.",
-    "Đẹp! Đến con chữ cũng mỉm cười với bạn kìa."
-  ],
-  wrong: [
-    "Úi! Ô này không nhận chữ đó đâu, nó kén lắm.",
-    "Sai rồi nè — trừ 3 giây, nhẹ như gió thoảng vậy đó.",
-    "Khối chữ vừa bị đảo từ chối khéo rồi.",
-    "Đừng buồn, chữ đúng vẫn đang chờ bạn ngoài đảo.",
-    "Lắp hụt một nhịp thôi, bình tĩnh, đảo chưa chạy đâu.",
-    "Ô này bảo: không phải chữ của tui!"
-  ],
-  combo: [
-    "Combo ×{n}! Tay bạn đang nóng như chảo lửa!",
-    "Liên hoàn lắp! Đảo bắt đầu chóng mặt rồi đó.",
-    "Combo ×{n}! Nhanh dữ, mắt quét chữ còn nhanh hơn mưa rơi.",
-    "Phong độ này ai chịu nổi — combo ×{n}!",
-    "Dồn dập như trống hội làng! Combo ×{n}!",
-    "Combo ×{n}! Cứ thế này đảo xin hàng sớm thôi."
-  ],
-  eaten: [
-    "Quái gặm mất chữ rồi! Nó khen chữ nhà mình ngon.",
-    "Ê! Chữ đó chưa kịp xếp mà quái đã ăn tráng miệng.",
-    "Quái bảo chữ này thơm, nó xin một miếng.",
-    "Mất một khối! Đuổi quái đi trước khi nó gọi thêm bạn.",
-    "Quái ăn vụng kìa — chắc nó cũng muốn học chữ.",
-    "Quái nhai rau ráu nghe mà xót cả đảo!"
-  ],
-  chase: [
-    "Quái chạy té khói! Đảo lại yên bình.",
-    "Đuổi được rồi! Quái bảo lần sau không dám nữa (chắc vậy).",
-    "Hay lắm! Quái chạy còn nhanh hơn lúc nó tới.",
-    "Quái rút lui có trật tự luôn. Nể bạn rồi đó.",
-    "Xong! Quái về hang kể khổ với mẹ nó rồi.",
-    "Quái chạy mất dép — theo nghĩa đen luôn!"
-  ],
-  heart: [
-    "Đảo tràn chữ rồi! Mất 1 tim — dọn bớt chữ thừa đi bạn.",
-    "Tim bay một cái! Đảo đang ngập chữ như giờ cao điểm.",
-    "Ối, đầy đảo quá! Thùng đỏ ở góc đảo đang chờ bạn đó.",
-    "Mất tim rồi nè. Hít thở sâu, dọn đảo, chiến tiếp.",
-    "Chữ xếp hàng dài như chờ trà sữa — dọn bớt thôi!",
-    "Đảo kêu cứu! Dọn chữ thừa kẻo mất tim nữa."
-  ],
-  lowtime: [
-    "Sắp hết giờ! Tay đâu, tăng tốc nào!",
-    "10 giây cuối! Tim đập nhanh hơn cả đồng hồ.",
-    "Đồng hồ chạy nước rút rồi — bạn cũng vậy đi!",
-    "Còn mấy giây thôi, lắp nhanh như chớp nào!",
-    "Giờ vàng sắp qua! Vơ chữ đúng mà lắp thôi!",
-    "Đếm ngược rồi! Đừng ngắm đảo nữa, lắp đi!"
-  ],
-  win: [
-    "Thắng rồi! Đảo sáng đèn ăn mừng bạn luôn kìa.",
-    "Xong từ! Bạn chính thức là thợ săn chữ của làng.",
-    "Đỉnh! Từ này xếp gọn như chưa từng khó.",
-    "Thắng đẹp! Cả đảo vỗ tay (bằng lá) cho bạn.",
-    "Hoàn thành! Mang phong độ này qua màn sau nhé.",
-    "Thắng rồi! Đèn lồng trên đảo cũng sáng hơn hẳn."
-  ],
-  lose: [
-    "Thua một màn thôi, thợ giỏi cũng có lúc lắp lệch.",
-    "Đừng nản! Từ này chưa chịu thua bạn đâu, chơi lại nè.",
-    "Suýt nữa thôi! Lần sau đảo này phải xin hàng.",
-    "Thất bại là mẹ của... màn chơi lại. Cố lên!",
-    "Hít sâu, cười một cái, làm lại ván mới nào!",
-    "Không sao, đảo vẫn ở đây chờ bạn phục thù."
-  ]
+  vi: {
+    correct: [
+      "Đúng rồi đó! Tay nghề lên nhanh ghê.",
+      "Khớp như in! Con chữ này chờ bạn nãy giờ.",
+      "Chuẩn không cần chỉnh, đẹp như đáp án cuối sách.",
+      "Hay! Cứ đà này là đảo này xong sớm thôi.",
+      "Lắp một phát ăn ngay — có tố chất thợ xây chữ rồi đó.",
+      "Đẹp! Đến con chữ cũng mỉm cười với bạn kìa."
+    ],
+    wrong: [
+      "Úi! Ô này không nhận chữ đó đâu, nó kén lắm.",
+      "Sai rồi nè — trừ 3 giây, nhẹ như gió thoảng vậy đó.",
+      "Khối chữ vừa bị đảo từ chối khéo rồi.",
+      "Đừng buồn, chữ đúng vẫn đang chờ bạn ngoài đảo.",
+      "Lắp hụt một nhịp thôi, bình tĩnh, đảo chưa chạy đâu.",
+      "Ô này bảo: không phải chữ của tui!"
+    ],
+    combo: [
+      "Combo ×{n}! Tay bạn đang nóng như chảo lửa!",
+      "Liên hoàn lắp! Đảo bắt đầu chóng mặt rồi đó.",
+      "Combo ×{n}! Nhanh dữ, mắt quét chữ còn nhanh hơn mưa rơi.",
+      "Phong độ này ai chịu nổi — combo ×{n}!",
+      "Dồn dập như trống hội làng! Combo ×{n}!",
+      "Combo ×{n}! Cứ thế này đảo xin hàng sớm thôi."
+    ],
+    eaten: [
+      "Quái gặm mất chữ rồi! Nó khen chữ nhà mình ngon.",
+      "Ê! Chữ đó chưa kịp xếp mà quái đã ăn tráng miệng.",
+      "Quái bảo chữ này thơm, nó xin một miếng.",
+      "Mất một khối! Đuổi quái đi trước khi nó gọi thêm bạn.",
+      "Quái ăn vụng kìa — chắc nó cũng muốn học chữ.",
+      "Quái nhai rau ráu nghe mà xót cả đảo!"
+    ],
+    chase: [
+      "Quái chạy té khói! Đảo lại yên bình.",
+      "Đuổi được rồi! Quái bảo lần sau không dám nữa (chắc vậy).",
+      "Hay lắm! Quái chạy còn nhanh hơn lúc nó tới.",
+      "Quái rút lui có trật tự luôn. Nể bạn rồi đó.",
+      "Xong! Quái về hang kể khổ với mẹ nó rồi.",
+      "Quái chạy mất dép — theo nghĩa đen luôn!"
+    ],
+    heart: [
+      "Đảo tràn chữ rồi! Mất 1 tim — dọn bớt chữ thừa đi bạn.",
+      "Tim bay một cái! Đảo đang ngập chữ như giờ cao điểm.",
+      "Ối, đầy đảo quá! Thùng đỏ ở góc đảo đang chờ bạn đó.",
+      "Mất tim rồi nè. Hít thở sâu, dọn đảo, chiến tiếp.",
+      "Chữ xếp hàng dài như chờ trà sữa — dọn bớt thôi!",
+      "Đảo kêu cứu! Dọn chữ thừa kẻo mất tim nữa."
+    ],
+    lowtime: [
+      "Sắp hết giờ! Tay đâu, tăng tốc nào!",
+      "10 giây cuối! Tim đập nhanh hơn cả đồng hồ.",
+      "Đồng hồ chạy nước rút rồi — bạn cũng vậy đi!",
+      "Còn mấy giây thôi, lắp nhanh như chớp nào!",
+      "Giờ vàng sắp qua! Vơ chữ đúng mà lắp thôi!",
+      "Đếm ngược rồi! Đừng ngắm đảo nữa, lắp đi!"
+    ],
+    win: [
+      "Thắng rồi! Đảo sáng đèn ăn mừng bạn luôn kìa.",
+      "Xong từ! Bạn chính thức là thợ săn chữ của làng.",
+      "Đỉnh! Từ này xếp gọn như chưa từng khó.",
+      "Thắng đẹp! Cả đảo vỗ tay (bằng lá) cho bạn.",
+      "Hoàn thành! Mang phong độ này qua màn sau nhé.",
+      "Thắng rồi! Đèn lồng trên đảo cũng sáng hơn hẳn."
+    ],
+    lose: [
+      "Thua một màn thôi, thợ giỏi cũng có lúc lắp lệch.",
+      "Đừng nản! Từ này chưa chịu thua bạn đâu, chơi lại nè.",
+      "Suýt nữa thôi! Lần sau đảo này phải xin hàng.",
+      "Thất bại là mẹ của... màn chơi lại. Cố lên!",
+      "Hít sâu, cười một cái, làm lại ván mới nào!",
+      "Không sao, đảo vẫn ở đây chờ bạn phục thù."
+    ]
+  },
+  en: {
+    correct: [
+      "Nailed it! That letter was waiting for you.",
+      "Perfect fit! Clicked in like it always belonged there.",
+      "Spot on — textbook answer, back-of-the-book approved.",
+      "Nice! Keep this pace and the island is done early.",
+      "One tap, one fit — you have a letter-builder's talent.",
+      "Lovely! Even the letter is smiling at you."
+    ],
+    wrong: [
+      "Oops! That slot is picky — it won't take that letter.",
+      "Wrong one — minus 3 seconds, gone like a breeze.",
+      "The island just politely declined that block.",
+      "Don't worry, the right letter is still out there waiting.",
+      "Just one beat off. Stay calm, the island isn't going anywhere.",
+      "That slot says: not my letter, friend!"
+    ],
+    combo: [
+      "Combo ×{n}! Your hands are on fire!",
+      "Chain placing! The island is getting dizzy.",
+      "Combo ×{n}! Your eyes scan letters faster than the rain.",
+      "Who can keep up with this form — combo ×{n}!",
+      "Rolling like festival drums! Combo ×{n}!",
+      "Combo ×{n}! Keep it up and the island surrenders early."
+    ],
+    eaten: [
+      "The monster munched a letter! It says our letters taste great.",
+      "Hey! That letter wasn't even placed and it's already dessert.",
+      "The monster says this letter smells yummy — it took a bite.",
+      "One block gone! Chase it off before it invites friends.",
+      "The monster is snacking — maybe it wants to learn letters too.",
+      "Crunch crunch — that munching sound hurts the whole island!"
+    ],
+    chase: [
+      "The monster ran off in a cloud of dust! Peace again.",
+      "Chased away! It swears it won't dare again (probably).",
+      "Well done! It ran even faster than it arrived.",
+      "The monster retreated in good order. Respect!",
+      "Done! It's back in its cave, telling tales of woe.",
+      "The monster fled shoeless — literally!"
+    ],
+    heart: [
+      "The island overflowed! Lost 1 heart — clear some extra letters.",
+      "A heart just flew away! The island is packed like rush hour.",
+      "Too full! The red bin in the corner is waiting for you.",
+      "Heart lost. Deep breath, clear the island, keep fighting.",
+      "Letters are queuing like it's bubble-tea hour — clear some!",
+      "The island is calling for help! Trash extras before another heart goes."
+    ],
+    lowtime: [
+      "Almost out of time! Hands, speed up!",
+      "Final 10 seconds! Heart beating faster than the clock.",
+      "The clock is sprinting — you sprint too!",
+      "Only seconds left, place them like lightning!",
+      "Golden time is slipping away! Grab the right letters and place!",
+      "Countdown! Stop admiring the island — place, place!"
+    ],
+    win: [
+      "You win! The island lights up to celebrate you.",
+      "Word complete! You're officially the village letter hunter.",
+      "Top form! That word folded up neat and tidy.",
+      "Beautiful win! The whole island applauds (with leaves).",
+      "Done! Carry this form into the next level.",
+      "You win! Even the lanterns on the island shine brighter."
+    ],
+    lose: [
+      "Just one level lost — even master builders misplace sometimes.",
+      "Don't give up! That word isn't done with you — play again.",
+      "So close! Next time this island has to surrender.",
+      "Failure is the mother of... the replay button. Go again!",
+      "Deep breath, one smile, fresh round — let's go!",
+      "It's fine, the island is still here waiting for your revenge."
+    ]
+  }
 };
 const banterLast = {};
 let banterTimer = null;
@@ -209,14 +415,14 @@ function speakBanter(text){
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "vi-VN"; u.rate = 1.03;
-    const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf("vi") === 0);
-    if(v) u.voice = v; // không có giọng Việt: vẫn đọc bằng giọng mặc định, chữ vẫn hiện
+    u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = 1.03;
+    const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf(lang) === 0);
+    if(v) u.voice = v; // không có giọng đúng ngôn ngữ: vẫn đọc bằng giọng mặc định, chữ vẫn hiện
     speechSynthesis.speak(u);
   }catch(e){}
 }
 function banter(event){
-  const lines = BANTER[event];
+  const lines = BANTER[lang][event];
   if(!lines || !lines.length) return;
   let i = Math.floor(Math.random()*lines.length);
   if(lines.length > 1){ while(i === banterLast[event]) i = Math.floor(Math.random()*lines.length); }
@@ -228,6 +434,41 @@ function banter(event){
   clearTimeout(banterTimer);
   banterTimer = setTimeout(()=>el.classList.remove("show"), 3400);
   speakBanter(text);
+}
+
+/* ================= LANGUAGE SWITCHING ================= */
+function syncLangButtons(){
+  document.querySelectorAll('.langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+}
+function applyStatic(){
+  document.title = S.pageTitle;
+  document.documentElement.lang = lang;
+  $("trashBtn").textContent = S.trash;
+  $("helpBtn").textContent = S.help;
+  $("speakBtn").title = S.speakLabel;
+  $("speakBtn").setAttribute('aria-label', S.speakLabel);
+}
+function setLang(l){
+  if(l !== "vi" && l !== "en") return;
+  if(l === lang){ syncLangButtons(); return; }
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch(e){}
+  LEVELS = LDEF[lang]; S = STR[lang];
+  if(window.__game) window.__game.LEVELS = LEVELS;
+  applyStatic(); syncLangButtons();
+  const ovVisible = $("overlay").style.display !== "none";
+  const kind = ovState.kind;
+  startLevel(Math.min(lv, LEVELS.length - 1), true); // restart current level with new words/texts
+  if(ovVisible){
+    if(kind === 'help') showHelp(ovState.first);
+    else if(kind === 'win'){ stopTimers(); showWin(ovState.stars, ovState.tb); }
+    else if(kind === 'summary'){ stopTimers(); showSummary(); }
+    else if(kind === 'lose'){ gameOver(ovState.reasonKey); }
+  }
+}
+function stopTimers(){
+  clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
+  levelRunning = false; monsterActive = false; monster.visible = false;
 }
 
 /* ================= THREE SETUP ================= */
@@ -257,9 +498,29 @@ scene.fog = new THREE.Fog(0x3a2070, 26, 60);
 })();
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 120);
-const CAM_BASE = new THREE.Vector3(0, 10.8, 16.2);
-camera.position.copy(CAM_BASE);
-camera.lookAt(0, -0.2, -0.3);
+/* Responsive framing: fit the island's full width for the current aspect, and aim
+   slightly above the island centre so the island (and the slot row) renders in the
+   lower part of the screen, clear of the slim top HUD stack. */
+const CAM_TARGET = new THREE.Vector3(0, -0.2, -0.3);
+const CAM_OFF = new THREE.Vector3(0, 11.0, 16.5); // landscape offset direction
+const CAM_OFF_PORTRAIT = new THREE.Vector3(0, 16.5, 13.5); // steep for portrait: island projects taller
+const CAM_POS = new THREE.Vector3();
+const LOOK = new THREE.Vector3(0, -0.45, -0.3); // aim low so the island rides high, right under the HUD
+function frameCamera(){
+  const a = window.innerWidth / window.innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= 1 ? 50 : (a < 0.62 ? 66 : 58);
+  camera.updateProjectionMatrix();
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * a;
+  // fit half-extent 6.0: the island's front corners sit closer to the camera,
+  // so perspective projects them wider than the island-centre plane
+  const dist = THREE.MathUtils.clamp(6.0 / tanH, 15.5, 30);
+  const off = a < 1 ? CAM_OFF_PORTRAIT : CAM_OFF;
+  CAM_POS.copy(CAM_TARGET).addScaledVector(off.clone().normalize(), dist);
+  camera.position.copy(CAM_POS);
+  camera.lookAt(LOOK);
+}
+frameCamera();
 
 scene.add(new THREE.HemisphereLight(0xcbb6ff, 0x54381e, 1.05));
 scene.add(new THREE.AmbientLight(0xffe9c9, 0.3));
@@ -467,7 +728,7 @@ function setSelected(b){
 }
 function selectBlock(b){
   if(b.used || !['idle','falling'].includes(b.state)) return;
-  if(b.flipped){ setMsg("Khối đang úp mặt! Chạm đúp để lật nó lên."); beep(200,0.1,"square"); return; }
+  if(b.flipped){ setMsg(S.msgFlipped); beep(200,0.1,"square"); return; }
   setSelected(selected === b ? null : b);
   beep(600,0.06);
   renderHUD();
@@ -512,16 +773,16 @@ function flyToSlot(b, toPos, scaleTo, rotZTo){
 }
 function placeInSlot(idx){
   const s = slotState[idx];
-  if(!selected){ setMsg("Chạm 1 khối chữ ở đảo trước đã!"); return; }
-  if(s.done){ setMsg("Ô này xong rồi."); setSelected(null); renderHUD(); return; }
+  if(!selected){ setMsg(S.pickFirst); return; }
+  if(s.done){ setMsg(S.slotDone); setSelected(null); renderHUD(); return; }
   const L = LEVELS[lv], b = selected;
   if(s.ch === "Ế"){
     if(!slotHasBase(idx)){
       if(b.kind === "letter" && b.ch === "E"){
         s.marksGot.push("E-base"); b.used = true;
         flyToSlot(b, slotObjs[idx].cubePos);
-        correctHit("Đúng rồi! Giờ gắn dấu mũ ^ lên chữ E.");
-      } else wrongHitBlock(b, "Ô đầu cần chữ E trước, rồi mới gắn dấu!");
+        correctHit(S.eBaseOk);
+      } else wrongHitBlock(b, S.eNeedBase);
       setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
     }
     if(b.kind === "mark"){
@@ -531,22 +792,22 @@ function placeInSlot(idx){
         const mp = slotObjs[idx].markPos[need === "^" ? 0 : 1];
         if(need === "^") flyToSlot(b, mp, new THREE.Vector3(0.68,0.36,0.68), 0);
         else flyToSlot(b, mp, new THREE.Vector3(0.55,0.22,0.55), -0.5);
-        if(b.ch === "´"){ s.done = true; correctHit("Ế! Lắp dấu xong — tuyệt vời!"); }
-        else correctHit("Gắn mũ xong! Còn dấu sắc ´ nữa.");
-      } else wrongHitBlock(b, "Sai dấu rồi! Cần dấu " + L.markFor[need] + " (" + need + ").");
+        if(b.ch === "´"){ s.done = true; correctHit(S.eschDone); }
+        else correctHit(S.hatOk);
+      } else wrongHitBlock(b, S.wrongMark((L.markFor||{})[need] || need, need));
       setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
     }
-    wrongHitBlock(b, "Ô này đang chờ gắn dấu, không lắp chữ nữa!");
+    wrongHitBlock(b, S.eschWaitMark);
     setSelected(null); syncSlots(); renderHUD(); return;
   }
   if(b.kind === "letter" && b.ch === s.ch){
     s.done = true; b.used = true;
     flyToSlot(b, slotObjs[idx].cubePos);
-    correctHit("Đúng! Khối khớp vào ô rồi.");
+    correctHit(S.correctMsg);
   } else if(b.kind === "mark"){
-    wrongHitBlock(b, "Khối dấu chỉ dùng cho chữ có dấu thôi!");
+    wrongHitBlock(b, S.markOnPlain);
   } else {
-    wrongHitBlock(b, "Sai rồi! Ô này cần chữ " + s.ch + ".");
+    wrongHitBlock(b, S.wrongLetter(s.ch));
   }
   setSelected(null); syncSlots(); renderHUD(); checkWin();
 }
@@ -563,7 +824,7 @@ function correctHit(msg){
 function wrongHitBlock(b, msg){
   combo = 0;
   timeLeft = Math.max(0, timeLeft - 3);
-  setMsg(msg + " (−3 giây)");
+  setMsg(msg + S.secSuffix);
   beep(160,0.2,"square");
   banter('wrong');
   // wrong block shakes, then tumbles off the island (consumed; the letter rain replenishes)
@@ -582,7 +843,7 @@ function dropLetter(){
   const alive = looseBlocks();
   if(alive.length >= L.cap){
     hearts--;
-    setMsg("⚠️ Đảo tràn chữ! Mất 1 tim.");
+    setMsg(S.overflow);
     beep(140,0.3,"sawtooth");
     banter('heart');
     let cleared = 0;
@@ -597,15 +858,15 @@ function dropLetter(){
 
 /* trash (ported guard) */
 function tryTrash(b){
-  if(!b) { setMsg("Chạm 1 khối chữ thừa trước, rồi bấm 🗑️ để dọn."); return; }
+  if(!b) { setMsg(S.trashFirst); return; }
   const needed = slotState.some(s=>!s.done && s.ch===b.ch) ||
     (LEVELS[lv].marks||[]).includes(b.ch) ||
     (b.ch==="E" && slotState.some(s=>s.ch==="Ế" && !s.done));
-  if(needed){ setMsg("Khối này còn cần để xếp từ, đừng dọn!"); beep(200,0.1,"square"); return; }
+  if(needed){ setMsg(S.trashNeeded); beep(200,0.1,"square"); return; }
   b.used = true; removeBlockMesh(b);
   if(selected === b) setSelected(null);
   score += 5;
-  setMsg("Dọn gọn đảo +5 điểm!");
+  setMsg(S.trashOk);
   beep(700,0.08); renderHUD();
 }
 
@@ -649,11 +910,11 @@ function tapMonster(){
     burst(monster.position.clone().add(new THREE.Vector3(0,1,0)), 14, 0xc084fc);
     monster.visible = false;
     score += 50;
-    setMsg("Quái chạy mất! +50 điểm.");
+    setMsg(S.monsterGone);
     banter('chase');
     renderHUD();
   } else {
-    setMsg("👹 Quái ăn chữ! Chạm thêm " + (3-monsterHits) + " lần nữa để đuổi nó!");
+    setMsg(S.monsterTap(3-monsterHits));
   }
 }
 function monsterTick(){
@@ -663,7 +924,7 @@ function monsterTick(){
   if(Math.random() < 0.08){ // ~ every 12s on average
     monsterActive = true; monsterHits = 0;
     showMonster();
-    setMsg("👹 Quái chạy ra! Chạm nó 3 lần để đuổi đi!");
+    setMsg(S.monsterOut);
   }
 }
 function updateMonster(dt, now){
@@ -697,9 +958,9 @@ function renderHUD(){
   $("score").textContent = score;
   $("combo").textContent = (combo >= 2 && Date.now() - lastCorrect < 5000) ? "🔥 COMBO ×" + Math.min(combo,5) : "";
   $("capLabel").textContent = looseBlocks().length + "/" + LEVELS[lv].cap;
-  $("lvLabel").textContent = (lv+1);
+  $("isleLeft").textContent = "🏝️ " + S.level + " " + (lv+1) + "/3" + S.isleSuffix;
 }
-function startLevel(i){
+function startLevel(i, skipHelp){
   lv = i; const L = LEVELS[i];
   clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
   tray.forEach(b => { scene.remove(b.mesh); b.mat.dispose(); });
@@ -720,15 +981,16 @@ function startLevel(i){
   nextDropAt = performance.now() + 300;
   window.__nextFallAt = performance.now() + L.fallMs + 2500;
   $("hintEmoji").textContent = L.emoji;
-  $("hintVi").textContent = L.vi;
-  $("hintEn").textContent = L.en + " — xếp thành từ tiếng Việt";
+  $("hintName").textContent = L.name;
+  $("hintAlt").textContent = "· " + L.nameAlt;
+  setMsg(S.tapHint);
   levelRunning = true;
   renderHUD();
   timerId = setInterval(tick, 1000);
   monsterId = setInterval(monsterTick, 1000);
   eatId = setInterval(eatCheck, 4000);
   hideOverlay();
-  if(i===0) showHelp(true);
+  if(i===0 && !skipHelp) showHelp(true);
 }
 function eatCheck(){
   if(monsterActive && Math.random() < 0.25){
@@ -739,7 +1001,7 @@ function eatCheck(){
       if(victim.cell){ victim.cell.by = null; victim.cell = null; }
       if(selected === victim) setSelected(null);
       victim.state = 'eaten'; victim.eatT = 0; victim.eatFrom = victim.mesh.position.clone();
-      setMsg("👹 Quái gặm mất khối '" + victim.ch + "' rồi!");
+      setMsg(S.eatenMsg(victim.ch));
       beep(120,0.25,"sawtooth");
       banter('eaten');
       renderHUD();
@@ -748,13 +1010,13 @@ function eatCheck(){
 }
 function tick(){
   timeLeft--;
-  if(timeLeft <= 0){ timeLeft = 0; renderHUD(); return gameOver(false, "Hết giờ!"); }
+  if(timeLeft <= 0){ timeLeft = 0; renderHUD(); return gameOver("time"); }
   if(timeLeft === 10) banter('lowtime');
   renderHUD();
 }
 function loseHeartCheck(){
   renderHUD();
-  if(hearts <= 0) gameOver(false, "Hết tim! Đảo tràn chữ / quái phá quá.");
+  if(hearts <= 0) gameOver("hearts");
 }
 function checkWin(){
   if(slotState.every(s=>s.done)){
@@ -785,58 +1047,53 @@ function confetti(){
   }
 }
 function showWin(stars, timeBonus){
+  ovState = { kind:"win", stars, tb: timeBonus };
   banter('win');
   const L = LEVELS[lv];
   const last = lv === LEVELS.length - 1;
   $("card").innerHTML =
-    '<div class="big">🎉</div><h2>Xong từ ' + L.word + '!</h2>' +
+    '<div class="big">🎉</div><h2>' + S.winTitle(L.word) + '</h2>' +
     '<div class="stars">' + "⭐".repeat(stars) + "☆".repeat(3-stars) + '</div>' +
-    '<p>Thưởng từ +200, thưởng giờ +' + timeBonus + ' điểm.<br>Tổng điểm: <b>' + score + '</b></p>' +
-    '<button id="nextBtn">' + (last ? "🏆 Xem tổng kết" : "➡️ Màn tiếp theo") + '</button>';
+    '<p>' + S.winBonus(timeBonus, score) + '</p>' +
+    '<button id="nextBtn">' + (last ? S.seeSummary : S.nextLevel) + '</button>';
   $("overlay").style.display = "flex";
   $("nextBtn").onclick = () => last ? showSummary() : startLevel(lv+1);
 }
 function showSummary(){
+  ovState = { kind:"summary" };
+  const words = LDEF[lang].map(l => l.word).join(" – ");
   $("card").innerHTML =
-    '<div class="big">🏮</div><h2>Bản mẫu xong!</h2>' +
-    '<p>Thầy xếp xong cả 3 từ: <b>MÈO – BÁNH – ẾCH</b><br>Tổng sao: <b>' + starsTotal + '/9</b> • Tổng điểm: <b>' + score + '</b></p>' +
-    '<p>Cảm giác này đã "cuốn" chưa thầy? Đồng hồ, chữ rơi, combo, quái ăn chữ và lắp dấu đều có mặt trong bản mẫu 3D này.</p>' +
-    '<button id="againBtn">🔄 Chơi lại từ đầu</button>';
+    '<div class="big">🏮</div><h2>' + S.sumTitle + '</h2>' +
+    '<p>' + S.sumBody(words, starsTotal, score) + '</p>' +
+    '<p>' + S.sumFeel + '</p>' +
+    '<button id="againBtn">' + S.again + '</button>';
   $("overlay").style.display = "flex";
   $("againBtn").onclick = () => { score = 0; starsTotal = 0; startLevel(0); };
 }
-function gameOver(win, reason){
-  clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
-  levelRunning = false; monsterActive = false; monster.visible = false;
-  if(!win) banter('lose');
+function gameOver(reasonKey){
+  ovState = { kind:"lose", reasonKey };
+  stopTimers();
+  banter('lose');
   $("card").innerHTML =
-    '<div class="big">😿</div><h2>Chưa qua màn!</h2><p>' + reason + '<br>Điểm hiện tại: <b>' + score + '</b></p>' +
-    '<button id="retryBtn">🔄 Chơi lại màn này</button> ' +
-    '<button class="ghost" id="restartBtn">Chơi lại từ đầu</button>';
+    '<div class="big">😿</div><h2>' + S.loseTitle + '</h2><p>' + (reasonKey === "time" ? S.reasonTime : S.reasonHearts) + '<br>' + S.curScore(score) + '</p>' +
+    '<button id="retryBtn">' + S.retry + '</button> ' +
+    '<button class="ghost" id="restartBtn">' + S.restart + '</button>';
   $("overlay").style.display = "flex";
   $("retryBtn").onclick = () => startLevel(lv);
   $("restartBtn").onclick = () => { score = 0; starsTotal = 0; startLevel(0); };
 }
 function showHelp(first){
-  const L = LEVELS[lv];
-  $("card").innerHTML =
-    '<div class="big">📖</div><h2>Cách chơi (30 giây)</h2>' +
-    '<p>👆 <b>Chạm khối chữ 3D</b> ở đảo (hoặc <b>kéo</b> nó), rồi <b>chạm ô phát sáng</b> để lắp.<br>' +
-    '⏱ Hết giờ là thua — lắp sai <b>−3 giây</b>, khối sai sẽ văng khỏi đảo.<br>' +
-    '🌊 Chữ rơi liên tục: đảo đầy (12 khối) là <b>mất 1 tim</b>. Chạm chữ thừa rồi bấm 🗑️ (hoặc kéo vào thùng đỏ) để dọn (+5đ).<br>' +
-    '🔥 Lắp đúng liên tiếp trong 5 giây → <b>combo nhân điểm</b>.<br>' +
-    (L.flipped ? '🔄 Khối úp mặt (chữ ngược): <b>chạm đúp</b> để lật.<br>' : '') +
-    (lv === 2 ? '✍️ Màn này lắp dấu: E → gắn mũ ^ → gắn sắc ´ = <b>Ế</b>.<br>👹 Quái ăn chữ 3D sẽ nhảy ra gặm khối — <b>chạm nó 3 lần</b> để đuổi!<br>' : '') +
-    '🏆 Thắng cả 3 màn là xong bản mẫu.</p>' +
-    '<button id="okBtn">▶️ ' + (first ? 'Bắt đầu chơi' : 'Đã hiểu') + '</button>';
+  ovState = { kind:"help", first: !!first };
+  $("card").innerHTML = S.helpHTML(LEVELS[lv], first);
   $("overlay").style.display = "flex";
   $("okBtn").onclick = hideOverlay;
 }
 function hideOverlay(){ $("overlay").style.display = "none"; }
 
-$("speakBtn").onclick = () => speak(LEVELS[lv].vi + ". " + LEVELS[lv].word);
+$("speakBtn").onclick = () => speak(LEVELS[lv].name + ". " + LEVELS[lv].word);
 $("helpBtn").onclick = () => showHelp(false);
 $("trashBtn").onclick = () => tryTrash(selected);
+document.querySelectorAll('.langseg button').forEach(b => { b.onclick = () => setLang(b.dataset.l); });
 
 /* ================= BLOCK ANIMATION ================= */
 function updateBlocks(dt, now){
@@ -857,7 +1114,7 @@ function updateBlocks(dt, now){
       b.flipT += dt;
       const t = Math.min(b.flipT/0.35, 1);
       m.rotation.z = Math.PI * (1 - t);
-      if(t >= 1){ m.rotation.z = 0; b.flipped = false; b.state = 'idle'; setMsg("Lật khối lên rồi! Giờ chạm để chọn nó."); renderHUD(); }
+      if(t >= 1){ m.rotation.z = 0; b.flipped = false; b.state = 'idle'; setMsg(S.flippedDone); renderHUD(); }
     } else if(b.state === 'flying'){
       b.flyT += dt/0.45;
       const t = Math.min(b.flyT, 1), e = 1 - Math.pow(1-t, 2);
@@ -936,7 +1193,7 @@ cvs.addEventListener('pointerdown', ev => {
   if(hit && hit.type === 'block' && hit.block.flipped){
     const now = performance.now();
     if(lastTap.block === hit.block && now - lastTap.time < 350){ flipBlock(hit.block); lastTap = { block:null, time:0 }; }
-    else { lastTap = { block:hit.block, time:now }; setMsg("Khối đang úp mặt! Chạm đúp (2 lần nhanh) để lật nó lên."); beep(200,0.1,"square"); }
+    else { lastTap = { block:hit.block, time:now }; setMsg(S.msgFlipped); beep(200,0.1,"square"); }
     pDown = null; return;
   }
   if(hit && hit.type === 'bin' && selected){ tryTrash(selected); pDown = null; return; }
@@ -1007,27 +1264,35 @@ function animate(){
   const pulse = 0.42 + Math.sin(now*0.003)*0.1;
   slotObjs.forEach((o, idx) => { if(slotState[idx] && !slotState[idx].done && !slotHasBase(idx)) o.plateMat.emissiveIntensity = pulse; });
   lanternLight.intensity = 11 + Math.sin(now*0.006)*2.5;
-  camera.position.x = CAM_BASE.x + Math.sin(now*0.00022)*0.55;
-  camera.position.y = CAM_BASE.y + Math.sin(now*0.00017)*0.3;
-  camera.lookAt(0, -0.2, -0.3);
+  camera.position.x = CAM_POS.x + Math.sin(now*0.00022)*0.55;
+  camera.position.y = CAM_POS.y + Math.sin(now*0.00017)*0.3;
+  camera.lookAt(LOOK);
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(animate);
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  frameCamera();
 });
 
 /* debug / verification hooks */
 window.__game = {
-  LEVELS, startLevel, selectBlock, placeInSlot, hideOverlay,
+  LEVELS, startLevel, selectBlock, placeInSlot, hideOverlay, setLang,
   block(ch){ return tray.find(b => !b.used && b.ch === ch && ['idle','falling'].includes(b.state)); },
-  snapshot(){ return { lv, score, hearts, timeLeft, running: levelRunning,
+  snapshot(){ return { lang, lv, score, hearts, timeLeft, running: levelRunning,
     slots: slotState.map(s => ({ ch:s.ch, done:s.done, marksGot:s.marksGot.slice() })),
-    loose: looseBlocks().map(b => ({ ch:b.ch, kind:b.kind, flipped:b.flipped, state:b.state })) }; }
+    loose: looseBlocks().map(b => ({ ch:b.ch, kind:b.kind, flipped:b.flipped, state:b.state })) }; },
+  project(){
+    const v = new THREE.Vector3(); const pts = {};
+    const toPx = () => ({ x: Math.round((v.x*0.5+0.5)*window.innerWidth), y: Math.round((-v.y*0.5+0.5)*window.innerHeight) });
+    slotObjs.forEach((o,i) => { v.copy(o.cubePos); v.y += 0.75; v.project(camera); pts['slotTop'+i] = toPx();
+                                   v.copy(o.cubePos); v.y -= 0.45; v.project(camera); pts['slotBot'+i] = toPx(); });
+    [[-5,0,3.5],[5,0,3.5],[-5,0,-3],[5,0,-3],[0,-5,-0.5]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['isle'+i] = toPx(); });
+    return pts;
+  }
 };
+applyStatic(); syncLangButtons();
 startLevel(0);
 window.__ready = true;
 </script>
