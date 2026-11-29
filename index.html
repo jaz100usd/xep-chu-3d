@@ -187,6 +187,8 @@
       <button class="settoggle" id="setMusicBtn" type="button">Bật</button></div>
     <div class="setrow"><label id="setVoiceLabel">Giọng cà khịa</label>
       <button class="settoggle" id="setVoiceBtn" type="button">Bật</button></div>
+    <div class="setrow"><label id="setAgeLabel">Độ tuổi</label>
+      <span class="langseg" id="setAgeSeg"><button data-a="kid" type="button">&lt;18</button><button data-a="adult" type="button">18+</button></span></div>
     <button class="setwide" id="setHowBtn" type="button">📖 Xem lại hướng dẫn</button>
     <button class="setwide danger" id="setExitBtn" type="button">🚪 Thoát màn</button>
 
@@ -353,7 +355,7 @@ const STR = {
     rotateHint:"🔄 Kéo nền: ngang = xoay đảo, lên/xuống = nghiêng góc nhìn, chụm 2 ngón = zoom!",
     settings:"⚙️ Cài đặt",
     nameLabel:"Tên người chơi", namePh:"Nhập tên của bạn…",
-    langLabel:"Ngôn ngữ", musicLabel:"Nhạc nền", voiceLabel:"Giọng cà khịa (đọc thoại)",
+    langLabel:"Ngôn ngữ", musicLabel:"Nhạc nền", voiceLabel:"Giọng cà khịa (đọc thoại)", ageLabel:"Độ tuổi",
     on:"Bật", off:"Tắt",
     howto:"📖 Xem lại hướng dẫn", exitLevel:"🚪 Thoát màn (về màn hình đầu)", close:"Đóng",
     exitBtnLabel:"Thoát màn", gearLabel:"Cài đặt", pauseBtnLabel:"Tạm dừng", giftBtnLabel:"Quà",
@@ -476,7 +478,7 @@ const STR = {
     rotateHint:"🔄 Drag the background: sideways spins, up/down tilts, pinch with 2 fingers zooms!",
     settings:"⚙️ Settings",
     nameLabel:"Player name", namePh:"Type your name…",
-    langLabel:"Language", musicLabel:"Background music", voiceLabel:"Banter voice (reads lines aloud)",
+    langLabel:"Language", musicLabel:"Background music", voiceLabel:"Banter voice (reads lines aloud)", ageLabel:"Age group",
     on:"On", off:"Off",
     howto:"📖 How to play", exitLevel:"🚪 Exit level (back to start)", close:"Close",
     exitBtnLabel:"Exit level", gearLabel:"Settings", pauseBtnLabel:"Pause", giftBtnLabel:"Gift",
@@ -998,6 +1000,18 @@ const BANTER = {
       "Phong độ này mà dừng là phí lắm đó.",
       "Mình biết bạn làm được mà! Tiếp chứ?",
       "Ván sau khó hơn chút — bạn dám không?"
+    ],
+    twister: [
+      "Đố bạn đọc nhanh câu này 3 lần không líu nè: 'Buổi trưa ăn bưởi chua' — đọc theo mình xem nào!",
+      "Thử thách líu lưỡi đây: 'Nồi đồng nấu ốc, nồi đất nấu ếch' — đọc nhanh 3 lần, vấp là thua mình đó!",
+      "Câu này nghe dễ mà đọc là líu: 'Con lươn nó luồn qua lườn' — bạn đọc theo mình thử xem!",
+      "Đố nè: 'Chị nhặt rau rồi luộc, em nhặt rau luộc rồi' — ai đọc trôi không vấp thì mình phục luôn!",
+      "Câu quốc dân đây: 'Lúa nếp là lúa nếp làng, lúa lên lớp lớp lòng nàng lâng lâng' — đọc theo mình, chậm thôi cũng được!",
+      "Thử câu này: 'Ông Bụt chùa Bùi cầm bùa đập ruồi' — đọc nhanh lên, mình đang nghe nè!",
+      "Líu lưỡi cấp độ khó: 'Con cá rô rục rịch trong rổ réo róc rách' — dám đọc theo không?",
+      "Đố bạn: 'Anh Thanh ăn sắn, anh Hạnh ăn hành' — đọc 3 lần liền, sai một chữ là líu đó!",
+      "Câu này dài nè, cẩn thận: 'Một thằng lùn nhảy vô lùm lượm cái chum lủng' — đọc theo mình xem được mấy chữ!",
+      "Trùm cuối líu lưỡi: 'Luộc hột vịt lộn, luộc lộn hột vịt lạc, ăn lộn hột vịt lạc' — đọc trôi câu này thì bạn là huyền thoại!"
     ]
   },
   en: {
@@ -1375,6 +1389,14 @@ const BANTER = {
       "Stopping at this form would be a waste.",
       "Knew you could! Shall we continue?",
       "Next round's harder — dare you?"
+    ],
+    twister: [
+      "Tongue-twister challenge: say 'She sells sea shells by the sea shore' three times fast — read along with me!",
+      "Try this one: 'Peter Piper picked a peck of pickled peppers' — three times, no tripping!",
+      "Say it loud: 'I scream, you scream, we all scream for ice cream' — faster, faster!",
+      "A fuzzy one for you: 'Fuzzy Wuzzy was a bear, Fuzzy Wuzzy had no hair' — can you say it three times?",
+      "Careful, this one bites: 'I wish to wash my Irish wristwatch' — read along, slowly if you must!",
+      "Final boss: 'How much wood would a woodchuck chuck if a woodchuck could chuck wood?' — good luck, champion!"
     ]
   }
 };
@@ -1431,6 +1453,7 @@ let lastInteractAt = performance.now();
 let COMP_IDLE_MS = 25000;
 const compHistory = [];
 const wisdomSeen = new Set();
+const twisterSeen = new Set();
 let lastCompanion = null, lastPunchline = null, lastGreeting = null;
 let lastMood = "", moodRun = 0;
 let honFlag = null, mutedAt = 0;
@@ -1550,6 +1573,13 @@ function startOverlaySequence(kind){
       }
     }
   }
+  if(P.twister && P.twister.length && typeof ageMode !== "undefined" && ageMode === "adult" && (kind === 'win' || loseSeqCount % 3 === 0)){
+    const freshT = P.twister.map((t, i) => i).filter(i => !twisterSeen.has(i));
+    const poolT = freshT.length ? freshT : P.twister.map((t, i) => i);
+    const ti = poolT[Math.floor(Math.random() * poolT.length)];
+    twisterSeen.add(ti);
+    seqList.splice(1, 0, P.twister[ti]);
+  }
   if(!seqList.length) return;
   seqIdx = 0;
   const step = () => {
@@ -1585,6 +1615,7 @@ function applyStatic(){
   $("setLangLabel").textContent = S.langLabel;
   $("setMusicLabel").textContent = S.musicLabel;
   $("setVoiceLabel").textContent = S.voiceLabel;
+  $("setAgeLabel").textContent = S.ageLabel;
   $("setHowBtn").textContent = S.howto;
   $("setExitBtn").textContent = S.exitLevel;
   $("setCloseBtn").textContent = S.close;
@@ -1648,11 +1679,12 @@ function stopTimers(){
 /* ================= SETTINGS (⚙️ kiểu Đảo Đèn Lồng) =================
    Mở panel = TỰ TẠM DỪNG ván (đóng băng đồng hồ, mưa chữ, quái, lịch rơi);
    đóng panel = chạy tiếp, mọi mốc thời gian được cộng dồn phần đã dừng. */
-let playerName = "", musicOn = true, voiceOn = true;
+let playerName = "", musicOn = true, voiceOn = true, ageMode = "kid";
 try{
   playerName = localStorage.getItem("xc3d_name") || "";
   musicOn = localStorage.getItem("xc3d_music") !== "0";
   voiceOn = localStorage.getItem("xc3d_voice") !== "0";
+  ageMode = localStorage.getItem("xc3d_age") === "adult" ? "adult" : "kid";
 }catch(e){}
 let paused = false, pauseStartAt = 0;
 let setPausedByMe = false, pauseOvByMe = false, exitOvByMe = false, giftOvByMe = false;
@@ -1816,6 +1848,7 @@ function refreshSettingsControls(){
   $("setMusicBtn").classList.toggle("on", musicOn);
   $("setVoiceBtn").textContent = voiceOn ? S.on : S.off;
   $("setVoiceBtn").classList.toggle("on", voiceOn);
+  document.querySelectorAll('#setAgeSeg button').forEach(b => b.classList.toggle("on", b.dataset.a === ageMode));
   syncLangButtons();
 }
 /* Tạm dừng DÙNG CHUNG (Cài đặt / ⏸ / 🚪 / 🎁): đóng băng mọi đồng hồ + dời mọi mốc
@@ -2896,6 +2929,11 @@ $("setName").addEventListener('input', ev => {
   playerName = ev.target.value.trim();
   try{ localStorage.setItem("xc3d_name", playerName); }catch(e){}
 });
+document.querySelectorAll('#setAgeSeg button').forEach(b => { b.onclick = () => {
+  ageMode = b.dataset.a === "adult" ? "adult" : "kid";
+  try{ localStorage.setItem("xc3d_age", ageMode); }catch(e){}
+  refreshSettingsControls();
+}; });
 $("setMusicBtn").onclick = () => {
   musicOn = !musicOn;
   try{ localStorage.setItem("xc3d_music", musicOn ? "1" : "0"); }catch(e){}
