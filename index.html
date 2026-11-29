@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Xếp Chữ 3D — Bản mẫu 3D (MokoStar Studio)</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#2b1055;color:#fff}
+  #scene{position:fixed;inset:0;touch-action:none}
+  #scene canvas{display:block}
+  .hud{position:fixed;left:0;right:0;pointer-events:none;z-index:5}
+  #topbar{top:0;padding:10px 12px 0}
+  h1{font-size:19px;text-align:center;margin:2px 0 1px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  .sub{text-align:center;font-size:11px;opacity:.85;margin:0 0 8px}
+  .bar{display:flex;justify-content:space-between;align-items:center;background:rgba(10,4,30,.55);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px;backdrop-filter:blur(3px)}
+  .bar .t{color:#ffe066}.bar .t.low{color:#ff6b6b;animation:blink .5s infinite alternate}
+  @keyframes blink{from{opacity:1}to{opacity:.4}}
+  .combo{font-size:12px;color:#ffe066}
+  #midbar{top:118px;padding:0 12px}
+  .hint{pointer-events:auto;background:rgba(20,8,50,.55);border-radius:16px;padding:8px 12px;text-align:center;backdrop-filter:blur(3px)}
+  .hint .emoji{font-size:34px;line-height:1}
+  .hint .vi{font-size:16px;font-weight:700}
+  .hint .en{font-size:12px;opacity:.85}
+  .hint button{margin-top:5px;border:0;border-radius:999px;padding:6px 14px;font-weight:700;background:#ffd93d;color:#4a2c00;cursor:pointer;min-height:36px}
+  #slotsMsg{text-align:center;font-size:13px;min-height:18px;margin-top:7px;text-shadow:0 1px 6px rgba(0,0,0,.8);padding:0 6px}
+  #banter{margin:9px auto 0;max-width:92%;background:#fff;color:#33240a;border-radius:16px;padding:9px 14px;font-size:14px;font-weight:700;text-align:center;position:relative;opacity:0;transform:scale(.92) translateY(-4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #banter.show{opacity:1;transform:scale(1) translateY(0)}
+  #banter::before{content:"";position:absolute;top:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}
+  #botbar{bottom:0;padding:0 12px 12px}
+  .isle-label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.8);margin-bottom:8px}
+  .tools{display:flex;gap:8px;pointer-events:auto}
+  .tools button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:800;font-size:14px;cursor:pointer;min-height:56px}
+  #trashBtn{background:#ef4444;color:#fff}
+  #helpBtn{background:rgba(30,16,70,.75);color:#fff}
+  .overlay{position:fixed;inset:0;background:rgba(20,5,45,.9);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+  .card{background:#fff;color:#222;border-radius:20px;padding:22px;max-width:400px;width:100%;text-align:center;max-height:92vh;overflow:auto}
+  .card h2{margin:0 0 8px;font-size:22px}
+  .card p{font-size:15px;line-height:1.55;margin:8px 0}
+  .card .big{font-size:44px}
+  .card button{border:0;border-radius:999px;padding:12px 26px;font-size:16px;font-weight:800;background:#7c3aed;color:#fff;cursor:pointer;margin-top:8px;min-height:56px}
+  .card .ghost{background:#e5e7eb;color:#222}
+  .stars{font-size:34px;letter-spacing:4px}
+  .confetti{position:fixed;pointer-events:none;font-size:22px;z-index:20;animation:fall 1.2s ease-in forwards}
+  @keyframes fall{to{transform:translateY(120px) rotate(200deg);opacity:0}}
+  .foot{text-align:center;font-size:11px;opacity:.75;margin-top:8px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+</style>
+<script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="hud" id="topbar">
+  <h1>🏮 XẾP CHỮ 3D</h1>
+  <p class="sub">Bản mẫu 3D thật • Đảo Làng Quê • MokoStar Studio</p>
+  <div class="bar">
+    <span>⏱ <span class="t" id="timer">60</span>s</span>
+    <span id="hearts">❤️❤️❤️</span>
+    <span>⭐ <span id="score">0</span> <span class="combo" id="combo"></span></span>
+  </div>
+</div>
+
+<div class="hud" id="midbar">
+  <div class="hint">
+    <div class="emoji" id="hintEmoji">🐱</div>
+    <div class="vi" id="hintVi">con mèo</div>
+    <div class="en" id="hintEn">CAT — xếp thành từ tiếng Việt</div>
+    <button id="speakBtn">🔊 Nghe phát âm</button>
+  </div>
+  <div id="slotsMsg">Chạm 1 khối chữ, rồi chạm 1 ô trống để lắp.</div>
+  <div id="banter"></div>
+</div>
+
+<div class="hud" id="botbar">
+  <div class="isle-label"><span>🏝️ Đảo — chữ rơi xuống đây</span><span id="capLabel">0/12</span></div>
+  <div class="tools">
+    <button id="trashBtn">🗑️ Dọn chữ thừa (+5đ)</button>
+    <button id="helpBtn">❓ Cách chơi</button>
+  </div>
+  <p class="foot">Màn <span id="lvLabel">1</span>/3 • Khối úp mặt: chạm đúp để lật • Lắp sai −3 giây • Kéo thả khối cũng được • Bản mẫu thử cảm giác, chưa phải bản thương mại</p>
+</div>
+
+<div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+"use strict";
+/* Xếp Chữ 3D — bản mẫu 3D THẬT (three.js): 1 đảo voxel, 3 màn.
+   Màn 1 MÈO (dạy chơi) • Màn 2 BÁNH (chữ rơi nhanh + khối úp) • Màn 3 ẾCH (lắp dấu: E + mũ + sắc = Ế, có quái ăn chữ)
+   Mọi vật thể gameplay là mesh 3D thật; HUD là DOM phủ lên trên. */
+const LEVELS = [
+  { word:"MÈO", emoji:"🐱", vi:"con mèo", en:"CAT", time:60, fallMs:5000, cap:12,
+    letters:["M","È","O"], distractors:["A","B","N","T","U"] },
+  { word:"BÁNH", emoji:"🍰", vi:"cái bánh", en:"CAKE", time:60, fallMs:3200, cap:12,
+    letters:["B","Á","N","H"], distractors:["C","E","G","K","M","O"], flipped:true },
+  { word:"ẾCH", emoji:"🐸", vi:"con ếch", en:"FROG", time:75, fallMs:3000, cap:12,
+    letters:["E","C","H"], marks:["^","´"], markFor:{ "^":"mũ", "´":"sắc" },
+    distractors:["A","G","O","T","U"], monster:true }
+];
+let lv = 0, score = 0, starsTotal = 0, hearts = 3, timeLeft = 60;
+let tray = [], selected = null, timerId = null, monsterId = null, eatId = null;
+let combo = 0, lastCorrect = 0, monsterHits = 0, monsterActive = false, monsterGoneUntil = 0;
+let slotState = []; // per slot: {ch, done, marksGot:[]}
+let spawnQueue = [], nextDropAt = 0, levelRunning = false;
+
+const $ = id => document.getElementById(id);
+const setMsg = t => { $("slotsMsg").textContent = t; };
+
+function beep(freq, dur=0.12, type="sine"){
+  try{
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+  }catch(e){}
+}
+function speak(text){
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN"; u.rate = 0.85;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function slotHasBase(idx){ const s = slotState[idx]; return s.ch === "Ế" && s.marksGot.includes("E-base"); }
+
+/* ================= BANTER (thoại cà khịa kiểu Đảo Đèn Lồng) =================
+   Mỗi sự kiện ≥5 câu, rút ngẫu nhiên không lặp liền kề; hiện bong bóng thoại + đọc bằng speechSynthesis vi-VN (không có giọng Việt thì chỉ hiện chữ). */
+const BANTER = {
+  correct: [
+    "Đúng rồi đó! Tay nghề lên nhanh ghê.",
+    "Khớp như in! Con chữ này chờ bạn nãy giờ.",
+    "Chuẩn không cần chỉnh, đẹp như đáp án cuối sách.",
+    "Hay! Cứ đà này là đảo này xong sớm thôi.",
+    "Lắp một phát ăn ngay — có tố chất thợ xây chữ rồi đó.",
+    "Đẹp! Đến con chữ cũng mỉm cười với bạn kìa."
+  ],
+  wrong: [
+    "Úi! Ô này không nhận chữ đó đâu, nó kén lắm.",
+    "Sai rồi nè — trừ 3 giây, nhẹ như gió thoảng vậy đó.",
+    "Khối chữ vừa bị đảo từ chối khéo rồi.",
+    "Đừng buồn, chữ đúng vẫn đang chờ bạn ngoài đảo.",
+    "Lắp hụt một nhịp thôi, bình tĩnh, đảo chưa chạy đâu.",
+    "Ô này bảo: không phải chữ của tui!"
+  ],
+  combo: [
+    "Combo ×{n}! Tay bạn đang nóng như chảo lửa!",
+    "Liên hoàn lắp! Đảo bắt đầu chóng mặt rồi đó.",
+    "Combo ×{n}! Nhanh dữ, mắt quét chữ còn nhanh hơn mưa rơi.",
+    "Phong độ này ai chịu nổi — combo ×{n}!",
+    "Dồn dập như trống hội làng! Combo ×{n}!",
+    "Combo ×{n}! Cứ thế này đảo xin hàng sớm thôi."
+  ],
+  eaten: [
+    "Quái gặm mất chữ rồi! Nó khen chữ nhà mình ngon.",
+    "Ê! Chữ đó chưa kịp xếp mà quái đã ăn tráng miệng.",
+    "Quái bảo chữ này thơm, nó xin một miếng.",
+    "Mất một khối! Đuổi quái đi trước khi nó gọi thêm bạn.",
+    "Quái ăn vụng kìa — chắc nó cũng muốn học chữ.",
+    "Quái nhai rau ráu nghe mà xót cả đảo!"
+  ],
+  chase: [
+    "Quái chạy té khói! Đảo lại yên bình.",
+    "Đuổi được rồi! Quái bảo lần sau không dám nữa (chắc vậy).",
+    "Hay lắm! Quái chạy còn nhanh hơn lúc nó tới.",
+    "Quái rút lui có trật tự luôn. Nể bạn rồi đó.",
+    "Xong! Quái về hang kể khổ với mẹ nó rồi.",
+    "Quái chạy mất dép — theo nghĩa đen luôn!"
+  ],
+  heart: [
+    "Đảo tràn chữ rồi! Mất 1 tim — dọn bớt chữ thừa đi bạn.",
+    "Tim bay một cái! Đảo đang ngập chữ như giờ cao điểm.",
+    "Ối, đầy đảo quá! Thùng đỏ ở góc đảo đang chờ bạn đó.",
+    "Mất tim rồi nè. Hít thở sâu, dọn đảo, chiến tiếp.",
+    "Chữ xếp hàng dài như chờ trà sữa — dọn bớt thôi!",
+    "Đảo kêu cứu! Dọn chữ thừa kẻo mất tim nữa."
+  ],
+  lowtime: [
+    "Sắp hết giờ! Tay đâu, tăng tốc nào!",
+    "10 giây cuối! Tim đập nhanh hơn cả đồng hồ.",
+    "Đồng hồ chạy nước rút rồi — bạn cũng vậy đi!",
+    "Còn mấy giây thôi, lắp nhanh như chớp nào!",
+    "Giờ vàng sắp qua! Vơ chữ đúng mà lắp thôi!",
+    "Đếm ngược rồi! Đừng ngắm đảo nữa, lắp đi!"
+  ],
+  win: [
+    "Thắng rồi! Đảo sáng đèn ăn mừng bạn luôn kìa.",
+    "Xong từ! Bạn chính thức là thợ săn chữ của làng.",
+    "Đỉnh! Từ này xếp gọn như chưa từng khó.",
+    "Thắng đẹp! Cả đảo vỗ tay (bằng lá) cho bạn.",
+    "Hoàn thành! Mang phong độ này qua màn sau nhé.",
+    "Thắng rồi! Đèn lồng trên đảo cũng sáng hơn hẳn."
+  ],
+  lose: [
+    "Thua một màn thôi, thợ giỏi cũng có lúc lắp lệch.",
+    "Đừng nản! Từ này chưa chịu thua bạn đâu, chơi lại nè.",
+    "Suýt nữa thôi! Lần sau đảo này phải xin hàng.",
+    "Thất bại là mẹ của... màn chơi lại. Cố lên!",
+    "Hít sâu, cười một cái, làm lại ván mới nào!",
+    "Không sao, đảo vẫn ở đây chờ bạn phục thù."
+  ]
+};
+const banterLast = {};
+let banterTimer = null;
+function speakBanter(text){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN"; u.rate = 1.03;
+    const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf("vi") === 0);
+    if(v) u.voice = v; // không có giọng Việt: vẫn đọc bằng giọng mặc định, chữ vẫn hiện
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function banter(event){
+  const lines = BANTER[event];
+  if(!lines || !lines.length) return;
+  let i = Math.floor(Math.random()*lines.length);
+  if(lines.length > 1){ while(i === banterLast[event]) i = Math.floor(Math.random()*lines.length); }
+  banterLast[event] = i;
+  const text = lines[i].replace("{n}", Math.min(combo, 5));
+  const el = $("banter");
+  el.textContent = "💬 " + text;
+  el.classList.add("show");
+  clearTimeout(banterTimer);
+  banterTimer = setTimeout(()=>el.classList.remove("show"), 3400);
+  speakBanter(text);
+}
+
+/* ================= THREE SETUP ================= */
+const container = $("scene");
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x3a2070, 26, 60);
+
+// gradient purple sky (canvas texture as background)
+(function(){
+  const c = document.createElement('canvas'); c.width = 4; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0, '#1d0b45'); gr.addColorStop(0.45, '#4b2a85');
+  gr.addColorStop(0.78, '#8a4fa3'); gr.addColorStop(1, '#c97b84');
+  g.fillStyle = gr; g.fillRect(0,0,4,512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t;
+})();
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 120);
+const CAM_BASE = new THREE.Vector3(0, 10.8, 16.2);
+camera.position.copy(CAM_BASE);
+camera.lookAt(0, -0.2, -0.3);
+
+scene.add(new THREE.HemisphereLight(0xcbb6ff, 0x54381e, 1.05));
+scene.add(new THREE.AmbientLight(0xffe9c9, 0.3));
+const sun = new THREE.DirectionalLight(0xffd9a0, 2.3);
+sun.position.set(6, 11, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+sun.shadow.camera.far = 36; sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const lanternLight = new THREE.PointLight(0xffb84d, 12, 9, 1.8);
+lanternLight.position.set(-4.6, 1.6, -2.4);
+scene.add(lanternLight);
+
+// stars
+(function(){
+  const n = 220, pos = new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    pos[i*3] = (Math.random()-0.5)*70;
+    pos[i*3+1] = 9 + Math.random()*22;
+    pos[i*3+2] = -18 - Math.random()*22;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color:0xfff6d8, size:0.14, fog:false })));
+})();
+
+// drifting voxel clouds
+const clouds = [];
+function makeCloud(x, y, z, s){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color:0xf6f0ff, roughness:1 });
+  [[0,0,0,2.6,0.7,1.4],[1.2,0.18,0.2,1.7,0.6,1.1],[-1.3,0.1,-0.1,1.6,0.55,1.0],[0.3,0.42,-0.2,1.3,0.55,0.9]].forEach(p=>{
+    const b = new THREE.Mesh(new THREE.BoxGeometry(p[3],p[4],p[5]), m);
+    b.position.set(p[0],p[1],p[2]); g.add(b);
+  });
+  g.position.set(x,y,z); g.scale.setScalar(s);
+  scene.add(g); clouds.push(g); return g;
+}
+makeCloud(-9, 6.5, -10, 1.1); makeCloud(8.5, 7.6, -12, 1.4); makeCloud(1, 8.6, -15, 1.7);
+
+/* ================= MATERIALS / TEXTURES ================= */
+const boxGeo = new THREE.BoxGeometry(1,1,1);
+function stdMat(color, opts){ return new THREE.MeshStandardMaterial(Object.assign({ color, roughness:0.85, metalness:0.02 }, opts||{})); }
+const MAT = {
+  grass: stdMat(0x58b368), dirt: stdMat(0x8a5a33), dirtDark: stdMat(0x6e4525),
+  rock: stdMat(0x5d5470), stone: stdMat(0x6b5b8f), trunk: stdMat(0x7a4a21),
+  leaf: stdMat(0x3e9e4f), leaf2: stdMat(0x2f7d3c)
+};
+const grassBoxMats = [MAT.dirt, MAT.dirt, MAT.grass, MAT.dirtDark, MAT.dirt, MAT.dirt];
+
+const texCache = {};
+function letterTexture(ch, kind){
+  const key = kind + "|" + ch;
+  if(texCache[key]) return texCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const cols = kind === 'mark' ? ['#a5f3fc','#38bdf8'] : kind === 'distractor' ? ['#eef2f7','#94a3b8'] : ['#ffe066','#f5a623'];
+  const gr = g.createLinearGradient(0,0,0,256); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]);
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  g.strokeStyle = 'rgba(60,30,0,0.28)'; g.lineWidth = 12;
+  g.strokeRect(10,10,236,236);
+  g.fillStyle = kind === 'mark' ? '#075985' : kind === 'distractor' ? '#334155' : '#4a2c00';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 ' + (kind === 'mark' ? 165 : 148) + 'px Arial, sans-serif';
+  g.fillText(ch, 128, 140);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  texCache[key] = t; return t;
+}
+
+/* ================= ISLAND ================= */
+const island = new THREE.Group(); scene.add(island);
+function addVoxel(x, y, z, mats){
+  const m = new THREE.Mesh(boxGeo, mats);
+  m.position.set(x, y, z);
+  m.receiveShadow = true; m.castShadow = false;
+  island.add(m); return m;
+}
+(function buildIsland(){
+  // top grass layer: x -4.5..4.5 (10), z -3..3 (7), top face at y=0
+  for(let x=-4.5;x<=4.5;x+=1) for(let z=-3;z<=3;z+=1) addVoxel(x, -0.5, z, grassBoxMats);
+  // tapering underside
+  const layers = [
+    { y:-1.5, xs:[-3.5,3.5], zs:[-2,2], mat:MAT.dirt },
+    { y:-2.5, xs:[-2.5,2.5], zs:[-1,1], mat:MAT.dirtDark },
+    { y:-3.5, xs:[-1.5,1.5], zs:[-0.5,0.5], mat:MAT.rock },
+    { y:-4.5, xs:[-0.5,0.5], zs:[0,0], mat:MAT.rock }
+  ];
+  layers.forEach(L=>{
+    for(let x=L.xs[0];x<=L.xs[1];x+=1) for(let z=L.zs[0];z<=L.zs[1];z+=1) addVoxel(x, L.y, z, L.mat);
+  });
+  // corner trees
+  [[-4.4,2.9],[4.4,2.9]].forEach((p,i)=>{
+    const t = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.9,0.28), MAT.trunk);
+    trunk.position.y = 0.45; trunk.castShadow = true; t.add(trunk);
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.15,0.8,1.15), i? MAT.leaf2 : MAT.leaf);
+    c1.position.y = 1.25; c1.castShadow = true; t.add(c1);
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.75,0.6,0.75), i? MAT.leaf : MAT.leaf2);
+    c2.position.y = 1.85; c2.castShadow = true; t.add(c2);
+    t.position.set(p[0], 0, p[1]); island.add(t);
+  });
+  // mini lantern post (Đảo Đèn Lồng vibe) at back-left corner
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.16,1.5,0.16), MAT.trunk);
+  post.position.set(-4.6, 0.75, -2.4); island.add(post);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.6,0.52),
+    new THREE.MeshStandardMaterial({ color:0xffc93d, emissive:0xff9d1c, emissiveIntensity:1.6, roughness:0.4 }));
+  lamp.position.set(-4.6, 1.65, -2.4); island.add(lamp);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.66,0.12,0.66), MAT.dirtDark);
+  cap.position.set(-4.6, 2.0, -2.4); island.add(cap);
+})();
+
+// trash bin: voxel bin at front-right corner of the island
+const binPos = new THREE.Vector3(4.35, 0, 2.9);
+const binGroup = new THREE.Group();
+(function buildBin(){
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95,1.0,0.95), stdMat(0xd23b3b, { roughness:0.6 }));
+  body.position.y = 0.5; body.castShadow = true; binGroup.add(body);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.16,1.1), stdMat(0x8f1d1d, { roughness:0.6 }));
+  rim.position.y = 1.05; binGroup.add(rim);
+  binGroup.position.copy(binPos); binGroup.traverse(o=>{ o.userData.bin = true; });
+  scene.add(binGroup);
+})();
+
+/* ================= SLOTS (3D word frame) ================= */
+const SLOT_Z = -2.55, SLOT_CUBE_Y = 0.95;
+let slotObjs = [];
+function buildSlots(){
+  slotObjs.forEach(s => scene.remove(s.group));
+  slotObjs = [];
+  const n = slotState.length;
+  slotState.forEach((s, idx) => {
+    const x = (idx - (n-1)/2) * 1.4;
+    const group = new THREE.Group();
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 1.15), MAT.stone);
+    ped.position.set(0, 0.16, 0); ped.receiveShadow = true; group.add(ped);
+    const plateMat = new THREE.MeshStandardMaterial({ color:0x2a1650, emissive:0xffb020, emissiveIntensity:0.42, roughness:0.4 });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.5, 0.12), plateMat);
+    plate.position.set(0, 1.08, -0.22); group.add(plate);
+    const panelMat = new THREE.MeshStandardMaterial({ color:0x1c0f38, emissive:0xffd94d, emissiveIntensity:0.1, roughness:0.5 });
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.26, 0.06), panelMat);
+    panel.position.set(0, 1.08, -0.15); group.add(panel);
+    group.position.set(x, 0, SLOT_Z);
+    group.traverse(o => { o.userData.slotIdx = idx; });
+    scene.add(group);
+    slotObjs.push({ group, plateMat, panelMat, idx, x,
+      cubePos: new THREE.Vector3(x, SLOT_CUBE_Y, SLOT_Z + 0.08),
+      markPos: [ new THREE.Vector3(x - 0.17, SLOT_CUBE_Y + 0.62, SLOT_Z + 0.08),
+                 new THREE.Vector3(x + 0.2, SLOT_CUBE_Y + 0.65, SLOT_Z + 0.08) ] });
+  });
+}
+function syncSlots(){
+  slotObjs.forEach((o, idx) => {
+    const s = slotState[idx];
+    if(s.done){ o.plateMat.emissive.setHex(0x51ff7a); o.plateMat.emissiveIntensity = 0.55; }
+    else if(slotHasBase(idx)){ o.plateMat.emissive.setHex(0xff9f43); o.plateMat.emissiveIntensity = 0.6; }
+    else { o.plateMat.emissive.setHex(0xffb020); o.plateMat.emissiveIntensity = 0.42; }
+  });
+}
+
+/* ================= LETTER BLOCKS ================= */
+const BLOCK = 0.92, MARK_BLOCK = 0.56;
+const blockGeo = new THREE.BoxGeometry(BLOCK, BLOCK, BLOCK);
+const markGeo = new THREE.BoxGeometry(MARK_BLOCK, MARK_BLOCK, MARK_BLOCK);
+const CELLS = [];
+[-0.9, 0.4, 1.7].forEach(z => { for(let x=-3.9;x<=3.91;x+=1.3) CELLS.push({ x:+x.toFixed(1), z, by:null }); });
+[3.0].forEach(z => { for(let x=-2.6;x<=2.61;x+=1.3) CELLS.push({ x:+x.toFixed(1), z, by:null }); });
+function freeCell(){ const f = CELLS.filter(c=>!c.by); return f.length ? f[Math.floor(Math.random()*f.length)] : null; }
+function looseBlocks(){ return tray.filter(b=>!b.used && ['idle','falling','flipping'].includes(b.state)); }
+
+let blockSeq = 0;
+function spawnBlock(spec){
+  const cell = freeCell();
+  if(!cell) return null;
+  const isMark = spec.kind === 'mark';
+  const mat = new THREE.MeshStandardMaterial({ map: letterTexture(spec.ch, spec.kind), roughness:0.5, metalness:0.03 });
+  const mesh = new THREE.Mesh(isMark ? markGeo : blockGeo, mat);
+  mesh.castShadow = true;
+  mesh.position.set(cell.x, 6.4 + Math.random()*1.6, cell.z);
+  mesh.rotation.y = (Math.random()-0.5)*0.3;
+  if(spec.flipped) mesh.rotation.z = Math.PI;
+  scene.add(mesh);
+  const b = { id:'B'+(++blockSeq)+Math.random(), ch:spec.ch, kind:spec.kind, flipped:!!spec.flipped,
+    used:false, mesh, mat, cell, state:'falling', vy:0,
+    restY: isMark ? MARK_BLOCK/2 : BLOCK/2, flyT:0, shakeT:0, eatT:0, punchT:-1 };
+  mesh.userData.block = b;
+  cell.by = b;
+  tray.push(b);
+  return b;
+}
+function removeBlockMesh(b){
+  if(b.cell){ b.cell.by = null; b.cell = null; }
+  scene.remove(b.mesh);
+  b.mat.dispose();
+}
+function setSelected(b){
+  if(selected && selected !== b){
+    selected.mat.emissive.setHex(0x000000);
+    selected.mesh.scale.setScalar(1);
+  }
+  selected = b;
+  if(b){ b.mat.emissive.setHex(0x8a6d1f); b.mesh.scale.setScalar(1.07); }
+}
+function selectBlock(b){
+  if(b.used || !['idle','falling'].includes(b.state)) return;
+  if(b.flipped){ setMsg("Khối đang úp mặt! Chạm đúp để lật nó lên."); beep(200,0.1,"square"); return; }
+  setSelected(selected === b ? null : b);
+  beep(600,0.06);
+  renderHUD();
+}
+function flipBlock(b){
+  if(!b.flipped || b.state !== 'idle') return;
+  b.state = 'flipping'; b.flipT = 0;
+  beep(500,0.08);
+}
+
+/* particles (snap burst) */
+const particles = [];
+const partGeo = new THREE.TetrahedronGeometry(0.09);
+function burst(pos, n, color){
+  for(let i=0;i<n;i++){
+    const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color }));
+    m.position.copy(pos);
+    const a = Math.random()*Math.PI*2, sp = 1.6 + Math.random()*2.2;
+    particles.push({ m, vx:Math.cos(a)*sp, vy:2.2+Math.random()*2.4, vz:Math.sin(a)*sp, life:0.65 });
+    scene.add(m);
+  }
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life -= dt;
+    if(p.life <= 0){ scene.remove(p.m); p.m.material.dispose(); particles.splice(i,1); continue; }
+    p.vy -= 9*dt;
+    p.m.position.x += p.vx*dt; p.m.position.y += p.vy*dt; p.m.position.z += p.vz*dt;
+    p.m.rotation.x += 7*dt; p.m.rotation.y += 9*dt;
+    p.m.scale.setScalar(Math.max(p.life/0.65, 0.01));
+  }
+}
+
+/* ================= PLACEMENT (ported rules) ================= */
+function flyToSlot(b, toPos, scaleTo, rotZTo){
+  b.state = 'flying'; b.flyT = 0;
+  b.flyFrom = b.mesh.position.clone(); b.flyTo = toPos.clone();
+  b.scaleFrom = b.mesh.scale.clone(); b.scaleTo = scaleTo || new THREE.Vector3(1,1,1);
+  b.rotZFrom = b.mesh.rotation.z; b.rotZTo = (rotZTo === undefined ? 0 : rotZTo);
+  if(b.cell){ b.cell.by = null; b.cell = null; }
+}
+function placeInSlot(idx){
+  const s = slotState[idx];
+  if(!selected){ setMsg("Chạm 1 khối chữ ở đảo trước đã!"); return; }
+  if(s.done){ setMsg("Ô này xong rồi."); setSelected(null); renderHUD(); return; }
+  const L = LEVELS[lv], b = selected;
+  if(s.ch === "Ế"){
+    if(!slotHasBase(idx)){
+      if(b.kind === "letter" && b.ch === "E"){
+        s.marksGot.push("E-base"); b.used = true;
+        flyToSlot(b, slotObjs[idx].cubePos);
+        correctHit("Đúng rồi! Giờ gắn dấu mũ ^ lên chữ E.");
+      } else wrongHitBlock(b, "Ô đầu cần chữ E trước, rồi mới gắn dấu!");
+      setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
+    }
+    if(b.kind === "mark"){
+      const need = s.marksGot.includes("^") ? "´" : "^";
+      if(b.ch === need){
+        s.marksGot.push(b.ch); b.used = true;
+        const mp = slotObjs[idx].markPos[need === "^" ? 0 : 1];
+        if(need === "^") flyToSlot(b, mp, new THREE.Vector3(0.68,0.36,0.68), 0);
+        else flyToSlot(b, mp, new THREE.Vector3(0.55,0.22,0.55), -0.5);
+        if(b.ch === "´"){ s.done = true; correctHit("Ế! Lắp dấu xong — tuyệt vời!"); }
+        else correctHit("Gắn mũ xong! Còn dấu sắc ´ nữa.");
+      } else wrongHitBlock(b, "Sai dấu rồi! Cần dấu " + L.markFor[need] + " (" + need + ").");
+      setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
+    }
+    wrongHitBlock(b, "Ô này đang chờ gắn dấu, không lắp chữ nữa!");
+    setSelected(null); syncSlots(); renderHUD(); return;
+  }
+  if(b.kind === "letter" && b.ch === s.ch){
+    s.done = true; b.used = true;
+    flyToSlot(b, slotObjs[idx].cubePos);
+    correctHit("Đúng! Khối khớp vào ô rồi.");
+  } else if(b.kind === "mark"){
+    wrongHitBlock(b, "Khối dấu chỉ dùng cho chữ có dấu thôi!");
+  } else {
+    wrongHitBlock(b, "Sai rồi! Ô này cần chữ " + s.ch + ".");
+  }
+  setSelected(null); syncSlots(); renderHUD(); checkWin();
+}
+function correctHit(msg){
+  const now = Date.now();
+  combo = (now - lastCorrect < 5000) ? combo + 1 : 1;
+  lastCorrect = now;
+  const mult = Math.min(combo, 5);
+  score += 100 * mult;
+  setMsg(msg + (mult >= 2 ? " Combo ×" + mult + "!" : ""));
+  beep(880,0.1); setTimeout(()=>beep(1174,0.12),90);
+  banter(mult >= 2 ? 'combo' : 'correct');
+}
+function wrongHitBlock(b, msg){
+  combo = 0;
+  timeLeft = Math.max(0, timeLeft - 3);
+  setMsg(msg + " (−3 giây)");
+  beep(160,0.2,"square");
+  banter('wrong');
+  // wrong block shakes, then tumbles off the island (consumed; the letter rain replenishes)
+  b.used = true;
+  if(b.cell){ b.cell.by = null; b.cell = null; }
+  b.state = 'shaking'; b.shakeT = 0; b.baseX = b.mesh.position.x;
+  b.vx = (Math.random()-0.5)*1.6; b.vz = 5.2; b.vy = 0;
+  if(selected === b) setSelected(null);
+  renderHUD();
+  loseHeartCheck();
+}
+
+/* falling letter rain (ported) */
+function dropLetter(){
+  const L = LEVELS[lv];
+  const alive = looseBlocks();
+  if(alive.length >= L.cap){
+    hearts--;
+    setMsg("⚠️ Đảo tràn chữ! Mất 1 tim.");
+    beep(140,0.3,"sawtooth");
+    banter('heart');
+    let cleared = 0;
+    for(const b of tray){ if(cleared>=3) break; if(!b.used && b.kind==="distractor" && ['idle','falling'].includes(b.state)){ b.used = true; removeBlockMesh(b); cleared++; } }
+    renderHUD(); loseHeartCheck(); return;
+  }
+  const pool = L.distractors.concat(L.letters);
+  const ch = pool[Math.floor(Math.random()*pool.length)];
+  spawnBlock({ ch, kind: L.letters.includes(ch) ? "letter" : "distractor", flipped:false });
+  renderHUD();
+}
+
+/* trash (ported guard) */
+function tryTrash(b){
+  if(!b) { setMsg("Chạm 1 khối chữ thừa trước, rồi bấm 🗑️ để dọn."); return; }
+  const needed = slotState.some(s=>!s.done && s.ch===b.ch) ||
+    (LEVELS[lv].marks||[]).includes(b.ch) ||
+    (b.ch==="E" && slotState.some(s=>s.ch==="Ế" && !s.done));
+  if(needed){ setMsg("Khối này còn cần để xếp từ, đừng dọn!"); beep(200,0.1,"square"); return; }
+  b.used = true; removeBlockMesh(b);
+  if(selected === b) setSelected(null);
+  score += 5;
+  setMsg("Dọn gọn đảo +5 điểm!");
+  beep(700,0.08); renderHUD();
+}
+
+/* ================= MONSTER (level 3) ================= */
+const monster = new THREE.Group();
+const monsterMats = {};
+(function buildMonster(){
+  const bodyMat = stdMat(0xb91c1c, { roughness:0.6 }); monsterMats.body = bodyMat;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.78,0.72), bodyMat); body.position.y = 0.62; body.castShadow = true; monster.add(body);
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,0.06), stdMat(0xfca5a5, { roughness:0.7 })); belly.position.set(0,0.55,0.38); monster.add(belly);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.55,0.62), bodyMat); head.position.y = 1.28; head.castShadow = true; monster.add(head);
+  [-0.18,0.18].forEach(x=>{
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.18,0.05), stdMat(0xffffff)); eye.position.set(x,1.36,0.33); monster.add(eye);
+    const pup = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.09,0.03), stdMat(0x111111)); pup.position.set(x,1.36,0.37); monster.add(pup);
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.34,4), stdMat(0xfde68a)); horn.position.set(x*1.7,1.68,0); horn.rotation.z = x > 0 ? -0.35 : 0.35; monster.add(horn);
+  });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.09,0.04), stdMat(0x450a0a)); mouth.position.set(0,1.12,0.33); monster.add(mouth);
+  [-0.58,0.58].forEach(x=>{
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.55,0.2), bodyMat); arm.position.set(x,0.62,0); arm.rotation.z = x > 0 ? -0.3 : 0.3; monster.add(arm);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.16,0.42), stdMat(0x7f1d1d)); foot.position.set(x*0.55,0.08,0.05); monster.add(foot);
+  });
+  monster.position.set(4.6, 0, 3.2);
+  monster.visible = false;
+  monster.traverse(o => { o.userData.monster = true; });
+  scene.add(monster);
+})();
+const monsterState = { target:new THREE.Vector3(1.5,0,1.5), retargetAt:0, hopPhase:0, popT:1 };
+function showMonster(){
+  monster.visible = true; monsterState.popT = 0;
+  monster.position.set(4.6, 0, 3.2);
+  monsterState.target.set(1.5, 0, 1.5); monsterState.retargetAt = 0;
+}
+function tapMonster(){
+  if(!monsterActive) return;
+  monsterHits++;
+  beep(300 + monsterHits*150, 0.08, "square");
+  monsterMats.body.emissive.setHex(0xff2222);
+  setTimeout(()=>monsterMats.body.emissive.setHex(0x000000), 130);
+  if(monsterHits >= 3){
+    monsterActive = false; monsterGoneUntil = Date.now() + 15000;
+    burst(monster.position.clone().add(new THREE.Vector3(0,1,0)), 14, 0xc084fc);
+    monster.visible = false;
+    score += 50;
+    setMsg("Quái chạy mất! +50 điểm.");
+    banter('chase');
+    renderHUD();
+  } else {
+    setMsg("👹 Quái ăn chữ! Chạm thêm " + (3-monsterHits) + " lần nữa để đuổi nó!");
+  }
+}
+function monsterTick(){
+  const L = LEVELS[lv];
+  if(!L.monster || monsterActive || !levelRunning) return;
+  if(Date.now() < monsterGoneUntil) return;
+  if(Math.random() < 0.08){ // ~ every 12s on average
+    monsterActive = true; monsterHits = 0;
+    showMonster();
+    setMsg("👹 Quái chạy ra! Chạm nó 3 lần để đuổi đi!");
+  }
+}
+function updateMonster(dt, now){
+  if(!monster.visible) return;
+  if(monsterState.popT < 1){
+    monsterState.popT = Math.min(1, monsterState.popT + dt*2.4);
+    const e = 1 - Math.pow(1 - monsterState.popT, 3);
+    monster.scale.setScalar(0.2 + 0.8*e);
+  }
+  if(!monsterActive) return;
+  monsterState.hopPhase += dt*8;
+  monster.position.y = Math.abs(Math.sin(monsterState.hopPhase))*0.36;
+  const t = monsterState.target;
+  const dx = t.x - monster.position.x, dz = t.z - monster.position.z;
+  const d = Math.hypot(dx, dz);
+  if(d < 0.25 || now > monsterState.retargetAt){
+    monsterState.target.set(-3.4 + Math.random()*6.8, 0, -0.6 + Math.random()*3.6);
+    monsterState.retargetAt = now + 2600;
+  } else {
+    monster.position.x += dx/d * 1.35 * dt;
+    monster.position.z += dz/d * 1.35 * dt;
+    monster.rotation.y = Math.atan2(dx, dz);
+  }
+}
+
+/* ================= GAME FLOW (ported) ================= */
+function renderHUD(){
+  $("timer").textContent = timeLeft;
+  $("timer").classList.toggle("low", timeLeft <= 10);
+  $("hearts").textContent = "❤️".repeat(Math.max(hearts,0)) + "🤍".repeat(Math.max(3-hearts,0));
+  $("score").textContent = score;
+  $("combo").textContent = (combo >= 2 && Date.now() - lastCorrect < 5000) ? "🔥 COMBO ×" + Math.min(combo,5) : "";
+  $("capLabel").textContent = looseBlocks().length + "/" + LEVELS[lv].cap;
+  $("lvLabel").textContent = (lv+1);
+}
+function startLevel(i){
+  lv = i; const L = LEVELS[i];
+  clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
+  tray.forEach(b => { scene.remove(b.mesh); b.mat.dispose(); });
+  tray = []; CELLS.forEach(c => c.by = null);
+  setSelected(null);
+  hearts = 3; timeLeft = L.time; combo = 0; lastCorrect = 0;
+  monsterActive = false; monsterHits = 0; monsterGoneUntil = 0;
+  monster.visible = false;
+  slotState = L.word.split("").map(ch => ({ ch, done:false, marksGot:[] }));
+  buildSlots(); syncSlots();
+  // initial rain: needed letters (+ marks on lv3) + a few distractors, staggered
+  spawnQueue = [];
+  L.letters.forEach(ch => spawnQueue.push({ ch, kind:"letter", flipped:false }));
+  (L.marks||[]).forEach(m => spawnQueue.push({ ch:m, kind:"mark", flipped:false }));
+  shuffle(L.distractors).slice(0,4).forEach(ch => spawnQueue.push({ ch, kind:"distractor", flipped:false }));
+  if(L.flipped) spawnQueue.forEach(s => { if(Math.random()<0.4) s.flipped = true; });
+  shuffle(spawnQueue);
+  nextDropAt = performance.now() + 300;
+  window.__nextFallAt = performance.now() + L.fallMs + 2500;
+  $("hintEmoji").textContent = L.emoji;
+  $("hintVi").textContent = L.vi;
+  $("hintEn").textContent = L.en + " — xếp thành từ tiếng Việt";
+  levelRunning = true;
+  renderHUD();
+  timerId = setInterval(tick, 1000);
+  monsterId = setInterval(monsterTick, 1000);
+  eatId = setInterval(eatCheck, 4000);
+  hideOverlay();
+  if(i===0) showHelp(true);
+}
+function eatCheck(){
+  if(monsterActive && Math.random() < 0.25){
+    const alive = looseBlocks().filter(b=>b.state === 'idle');
+    if(alive.length){
+      const victim = alive[Math.floor(Math.random()*alive.length)];
+      victim.used = true;
+      if(victim.cell){ victim.cell.by = null; victim.cell = null; }
+      if(selected === victim) setSelected(null);
+      victim.state = 'eaten'; victim.eatT = 0; victim.eatFrom = victim.mesh.position.clone();
+      setMsg("👹 Quái gặm mất khối '" + victim.ch + "' rồi!");
+      beep(120,0.25,"sawtooth");
+      banter('eaten');
+      renderHUD();
+    }
+  }
+}
+function tick(){
+  timeLeft--;
+  if(timeLeft <= 0){ timeLeft = 0; renderHUD(); return gameOver(false, "Hết giờ!"); }
+  if(timeLeft === 10) banter('lowtime');
+  renderHUD();
+}
+function loseHeartCheck(){
+  renderHUD();
+  if(hearts <= 0) gameOver(false, "Hết tim! Đảo tràn chữ / quái phá quá.");
+}
+function checkWin(){
+  if(slotState.every(s=>s.done)){
+    clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
+    levelRunning = false; monsterActive = false; monster.visible = false;
+    const L = LEVELS[lv];
+    const timeBonus = timeLeft * 5;
+    score += 200 + timeBonus;
+    const stars = 1 + (hearts === 3 ? 1 : 0) + (timeLeft >= L.time/2 ? 1 : 0);
+    starsTotal += stars;
+    slotObjs.forEach(o => burst(o.cubePos.clone().add(new THREE.Vector3(0,0.4,0.4)), 8, 0xffd94d));
+    confetti();
+    speak(L.word);
+    renderHUD();
+    setTimeout(()=>showWin(stars, timeBonus), 600);
+  }
+}
+function confetti(){
+  const em = ["🎉","⭐","🎊","💛","🏮"];
+  for(let i=0;i<24;i++){
+    const s = document.createElement("div");
+    s.className = "confetti";
+    s.textContent = em[i % em.length];
+    s.style.left = (10 + Math.random()*80) + "vw";
+    s.style.top = (10 + Math.random()*30) + "vh";
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 1300);
+  }
+}
+function showWin(stars, timeBonus){
+  banter('win');
+  const L = LEVELS[lv];
+  const last = lv === LEVELS.length - 1;
+  $("card").innerHTML =
+    '<div class="big">🎉</div><h2>Xong từ ' + L.word + '!</h2>' +
+    '<div class="stars">' + "⭐".repeat(stars) + "☆".repeat(3-stars) + '</div>' +
+    '<p>Thưởng từ +200, thưởng giờ +' + timeBonus + ' điểm.<br>Tổng điểm: <b>' + score + '</b></p>' +
+    '<button id="nextBtn">' + (last ? "🏆 Xem tổng kết" : "➡️ Màn tiếp theo") + '</button>';
+  $("overlay").style.display = "flex";
+  $("nextBtn").onclick = () => last ? showSummary() : startLevel(lv+1);
+}
+function showSummary(){
+  $("card").innerHTML =
+    '<div class="big">🏮</div><h2>Bản mẫu xong!</h2>' +
+    '<p>Thầy xếp xong cả 3 từ: <b>MÈO – BÁNH – ẾCH</b><br>Tổng sao: <b>' + starsTotal + '/9</b> • Tổng điểm: <b>' + score + '</b></p>' +
+    '<p>Cảm giác này đã "cuốn" chưa thầy? Đồng hồ, chữ rơi, combo, quái ăn chữ và lắp dấu đều có mặt trong bản mẫu 3D này.</p>' +
+    '<button id="againBtn">🔄 Chơi lại từ đầu</button>';
+  $("overlay").style.display = "flex";
+  $("againBtn").onclick = () => { score = 0; starsTotal = 0; startLevel(0); };
+}
+function gameOver(win, reason){
+  clearInterval(timerId); clearInterval(monsterId); clearInterval(eatId);
+  levelRunning = false; monsterActive = false; monster.visible = false;
+  if(!win) banter('lose');
+  $("card").innerHTML =
+    '<div class="big">😿</div><h2>Chưa qua màn!</h2><p>' + reason + '<br>Điểm hiện tại: <b>' + score + '</b></p>' +
+    '<button id="retryBtn">🔄 Chơi lại màn này</button> ' +
+    '<button class="ghost" id="restartBtn">Chơi lại từ đầu</button>';
+  $("overlay").style.display = "flex";
+  $("retryBtn").onclick = () => startLevel(lv);
+  $("restartBtn").onclick = () => { score = 0; starsTotal = 0; startLevel(0); };
+}
+function showHelp(first){
+  const L = LEVELS[lv];
+  $("card").innerHTML =
+    '<div class="big">📖</div><h2>Cách chơi (30 giây)</h2>' +
+    '<p>👆 <b>Chạm khối chữ 3D</b> ở đảo (hoặc <b>kéo</b> nó), rồi <b>chạm ô phát sáng</b> để lắp.<br>' +
+    '⏱ Hết giờ là thua — lắp sai <b>−3 giây</b>, khối sai sẽ văng khỏi đảo.<br>' +
+    '🌊 Chữ rơi liên tục: đảo đầy (12 khối) là <b>mất 1 tim</b>. Chạm chữ thừa rồi bấm 🗑️ (hoặc kéo vào thùng đỏ) để dọn (+5đ).<br>' +
+    '🔥 Lắp đúng liên tiếp trong 5 giây → <b>combo nhân điểm</b>.<br>' +
+    (L.flipped ? '🔄 Khối úp mặt (chữ ngược): <b>chạm đúp</b> để lật.<br>' : '') +
+    (lv === 2 ? '✍️ Màn này lắp dấu: E → gắn mũ ^ → gắn sắc ´ = <b>Ế</b>.<br>👹 Quái ăn chữ 3D sẽ nhảy ra gặm khối — <b>chạm nó 3 lần</b> để đuổi!<br>' : '') +
+    '🏆 Thắng cả 3 màn là xong bản mẫu.</p>' +
+    '<button id="okBtn">▶️ ' + (first ? 'Bắt đầu chơi' : 'Đã hiểu') + '</button>';
+  $("overlay").style.display = "flex";
+  $("okBtn").onclick = hideOverlay;
+}
+function hideOverlay(){ $("overlay").style.display = "none"; }
+
+$("speakBtn").onclick = () => speak(LEVELS[lv].vi + ". " + LEVELS[lv].word);
+$("helpBtn").onclick = () => showHelp(false);
+$("trashBtn").onclick = () => tryTrash(selected);
+
+/* ================= BLOCK ANIMATION ================= */
+function updateBlocks(dt, now){
+  for(const b of tray){
+    if(b.state === 'gone') continue;
+    if(b.used && !['flying','shaking','falloff','eaten'].includes(b.state)) continue;
+    const m = b.mesh;
+    if(b.state === 'falling'){
+      b.vy -= 24*dt;
+      m.position.y += b.vy*dt;
+      if(!b.flipped) { m.rotation.x *= (1 - Math.min(3*dt,1)); }
+      if(m.position.y <= b.restY){
+        m.position.y = b.restY;
+        if(b.vy < -3.4){ b.vy = -b.vy*0.35; }
+        else { b.state = 'idle'; b.vy = 0; m.rotation.x = 0; }
+      }
+    } else if(b.state === 'flipping'){
+      b.flipT += dt;
+      const t = Math.min(b.flipT/0.35, 1);
+      m.rotation.z = Math.PI * (1 - t);
+      if(t >= 1){ m.rotation.z = 0; b.flipped = false; b.state = 'idle'; setMsg("Lật khối lên rồi! Giờ chạm để chọn nó."); renderHUD(); }
+    } else if(b.state === 'flying'){
+      b.flyT += dt/0.45;
+      const t = Math.min(b.flyT, 1), e = 1 - Math.pow(1-t, 2);
+      m.position.lerpVectors(b.flyFrom, b.flyTo, e);
+      m.position.y += Math.sin(t*Math.PI)*1.1;
+      m.scale.lerpVectors(b.scaleFrom, b.scaleTo, e);
+      m.rotation.z = b.rotZFrom + (b.rotZTo - b.rotZFrom)*e;
+      m.rotation.y *= (1 - Math.min(2.5*dt,1));
+      if(t >= 1){
+        b.state = (b.scaleTo.y < 0.9) ? 'attached' : 'placed';
+        b.punchT = 0;
+        burst(b.flyTo.clone().add(new THREE.Vector3(0,0.3,0.3)), b.state === 'placed' ? 10 : 6, 0xffd94d);
+      }
+    } else if(b.state === 'placed' || b.state === 'attached'){
+      if(b.punchT >= 0){
+        b.punchT += dt;
+        const t = Math.min(b.punchT/0.28, 1);
+        m.scale.copy(b.scaleTo).multiplyScalar(1 + 0.22*Math.sin(t*Math.PI));
+        if(t >= 1){ b.punchT = -1; m.scale.copy(b.scaleTo); }
+      }
+    } else if(b.state === 'shaking'){
+      b.shakeT += dt;
+      m.position.x = b.baseX + Math.sin(b.shakeT*55)*0.08;
+      if(b.shakeT >= 0.3){ m.position.x = b.baseX; b.state = 'falloff'; }
+    } else if(b.state === 'falloff'){
+      b.vy -= 16*dt;
+      m.position.x += b.vx*dt; m.position.y += b.vy*dt; m.position.z += b.vz*dt;
+      m.rotation.x -= 7*dt;
+      if(m.position.y < -7){ removeBlockMesh(b); b.state = 'gone'; }
+    } else if(b.state === 'eaten'){
+      b.eatT += dt/0.38;
+      const t = Math.min(b.eatT, 1);
+      const mouth = monster.position.clone().add(new THREE.Vector3(0, 1.15, 0));
+      m.position.lerpVectors(b.eatFrom, mouth, t*t);
+      m.scale.setScalar(Math.max(1 - 0.92*t, 0.05));
+      if(t >= 1){ removeBlockMesh(b); b.state = 'gone'; }
+    } else if(b.state === 'idle'){
+      if(b === selected && !b.dragging){
+        m.position.y = b.restY + 0.3 + Math.sin(now*0.005)*0.05;
+      } else if(!b.dragging){
+        m.position.y += (b.restY - m.position.y) * Math.min(1, dt*10);
+      }
+    }
+  }
+}
+
+/* ================= POINTER CONTROLS (tap / drag / double-tap) ================= */
+const raycaster = new THREE.Raycaster();
+const pointerV = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0,1,0), -1.05);
+let pDown = null, lastTap = { block:null, time:0 };
+function pickList(){
+  const arr = [binGroup];
+  if(monster.visible && monsterActive) arr.push(monster);
+  tray.forEach(b => { if(['idle','falling','flipping'].includes(b.state)) arr.push(b.mesh); });
+  slotObjs.forEach(s => arr.push(s.group));
+  return arr;
+}
+function pickAt(cx, cy){
+  pointerV.x = (cx / window.innerWidth) * 2 - 1;
+  pointerV.y = -(cy / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointerV, camera);
+  const hits = raycaster.intersectObjects(pickList(), true);
+  if(!hits.length) return null;
+  let o = hits[0].object;
+  if(o.userData.block) return { type:'block', block:o.userData.block };
+  if(o.userData.monster) return { type:'monster' };
+  if(o.userData.bin) return { type:'bin' };
+  if(o.userData.slotIdx !== undefined) return { type:'slot', idx:o.userData.slotIdx };
+  return null;
+}
+const cvs = renderer.domElement;
+cvs.addEventListener('pointerdown', ev => {
+  const hit = pickAt(ev.clientX, ev.clientY);
+  if(hit && hit.type === 'monster'){ tapMonster(); pDown = null; return; }
+  if(hit && hit.type === 'block' && hit.block.flipped){
+    const now = performance.now();
+    if(lastTap.block === hit.block && now - lastTap.time < 350){ flipBlock(hit.block); lastTap = { block:null, time:0 }; }
+    else { lastTap = { block:hit.block, time:now }; setMsg("Khối đang úp mặt! Chạm đúp (2 lần nhanh) để lật nó lên."); beep(200,0.1,"square"); }
+    pDown = null; return;
+  }
+  if(hit && hit.type === 'bin' && selected){ tryTrash(selected); pDown = null; return; }
+  pDown = { x:ev.clientX, y:ev.clientY, block:(hit && hit.type === 'block') ? hit.block : null, dragging:false };
+});
+cvs.addEventListener('pointermove', ev => {
+  if(!pDown || !pDown.block) return;
+  const b = pDown.block;
+  if(!pDown.dragging && Math.hypot(ev.clientX - pDown.x, ev.clientY - pDown.y) > 10){
+    pDown.dragging = true; b.dragging = true;
+    if(selected !== b) setSelected(b);
+  }
+  if(pDown.dragging){
+    pointerV.x = (ev.clientX / window.innerWidth) * 2 - 1;
+    pointerV.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointerV, camera);
+    const out = new THREE.Vector3();
+    if(raycaster.ray.intersectPlane(dragPlane, out)){
+      b.mesh.position.x = Math.max(-4.7, Math.min(4.7, out.x));
+      b.mesh.position.z = Math.max(-2.1, Math.min(3.45, out.z));
+      b.mesh.position.y = 1.05;
+    }
+  }
+});
+cvs.addEventListener('pointerup', ev => {
+  if(!pDown) return;
+  const b = pDown.block, wasDrag = pDown.dragging;
+  pDown = null;
+  if(b){
+    b.dragging = false;
+    if(wasDrag){
+      const hit = pickAt(ev.clientX, ev.clientY);
+      if(hit && hit.type === 'slot'){ if(selected !== b) setSelected(b); placeInSlot(hit.idx); return; }
+      if(hit && hit.type === 'bin'){ tryTrash(b); return; }
+      // drop onto nearest free cell
+      if(b.cell){ b.cell.by = null; }
+      let best = null, bd = 1e9;
+      CELLS.forEach(c => { if(!c.by){ const d = Math.hypot(c.x - b.mesh.position.x, c.z - b.mesh.position.z); if(d < bd){ bd = d; best = c; } } });
+      if(best){ best.by = b; b.cell = best; b.mesh.position.x = best.x; b.mesh.position.z = best.z; b.state = 'falling'; b.vy = 0; }
+      setSelected(null); renderHUD();
+      return;
+    }
+    selectBlock(b); // simple tap = select / deselect
+    return;
+  }
+  const hit = pickAt(ev.clientX, ev.clientY);
+  if(hit && hit.type === 'slot') placeInSlot(hit.idx);
+});
+cvs.addEventListener('pointercancel', () => { if(pDown && pDown.block) pDown.block.dragging = false; pDown = null; });
+
+/* ================= MAIN LOOP ================= */
+const clock = new THREE.Clock();
+function animate(){
+  if(window.__freeze) return; // headless screenshot hook: hold last frame
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+  if(levelRunning){
+    if(spawnQueue.length){
+      if(now >= nextDropAt){ spawnBlock(spawnQueue.shift()); nextDropAt = now + 330; renderHUD(); }
+    } else if(now >= window.__nextFallAt){
+      dropLetter(); window.__nextFallAt = now + LEVELS[lv].fallMs;
+    }
+  }
+  updateBlocks(dt, now);
+  updateMonster(dt, now);
+  updateParticles(dt);
+  clouds.forEach((c, i) => { c.position.x += dt*(0.14 + i*0.05); if(c.position.x > 17) c.position.x = -17; });
+  const pulse = 0.42 + Math.sin(now*0.003)*0.1;
+  slotObjs.forEach((o, idx) => { if(slotState[idx] && !slotState[idx].done && !slotHasBase(idx)) o.plateMat.emissiveIntensity = pulse; });
+  lanternLight.intensity = 11 + Math.sin(now*0.006)*2.5;
+  camera.position.x = CAM_BASE.x + Math.sin(now*0.00022)*0.55;
+  camera.position.y = CAM_BASE.y + Math.sin(now*0.00017)*0.3;
+  camera.lookAt(0, -0.2, -0.3);
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* debug / verification hooks */
+window.__game = {
+  LEVELS, startLevel, selectBlock, placeInSlot, hideOverlay,
+  block(ch){ return tray.find(b => !b.used && b.ch === ch && ['idle','falling'].includes(b.state)); },
+  snapshot(){ return { lv, score, hearts, timeLeft, running: levelRunning,
+    slots: slotState.map(s => ({ ch:s.ch, done:s.done, marksGot:s.marksGot.slice() })),
+    loose: looseBlocks().map(b => ({ ch:b.ch, kind:b.kind, flipped:b.flipped, state:b.state })) }; }
+};
+startLevel(0);
+window.__ready = true;
+</script>
+</body>
+</html>
