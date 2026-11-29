@@ -49,6 +49,21 @@
   .stars{font-size:34px;letter-spacing:4px}
   .confetti{position:fixed;pointer-events:none;font-size:22px;z-index:20;animation:fall 1.2s ease-in forwards}
   @keyframes fall{to{transform:translateY(120px) rotate(200deg);opacity:0}}
+  /* ===== SETTINGS (⚙️ kiểu Đảo Đèn Lồng) ===== */
+  #gearBtn{position:fixed;top:168px;right:10px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,8,50,.72);color:#fff;font-size:26px;z-index:8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(3px)}
+  #ovGear{position:absolute;top:14px;left:14px;width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:25px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
+  #setOverlay{position:fixed;inset:0;background:rgba(12,3,30,.88);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .setcard{background:#241243;color:#fff;border-radius:20px;padding:20px;max-width:400px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .setcard h2{margin:0 0 14px;font-size:21px;text-align:center}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+  .setrow label{font-size:15px;font-weight:700;flex:1}
+  #setName{flex:1.3;padding:12px;border:0;border-radius:10px;font-size:16px;min-height:48px;background:#fff;color:#222;min-width:0}
+  .settoggle{border:0;border-radius:999px;padding:10px 22px;font-weight:800;font-size:15px;min-height:48px;cursor:pointer;background:#4b3577;color:#fff;min-width:96px}
+  .settoggle.on{background:#ffd93d;color:#4a2c00}
+  .setwide{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer;min-height:56px;margin-top:10px;background:rgba(255,255,255,.14);color:#fff}
+  .setwide.gold{background:#ffd93d;color:#4a2c00}
+  .setwide.danger{background:rgba(239,68,68,.28);color:#fecaca}
+  #setLangSeg{background:rgba(255,255,255,.16)}
 </style>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
 </head>
@@ -82,69 +97,95 @@
 </div>
 
 <div class="overlay" id="overlay">
+  <button id="ovGear" type="button" aria-label="Cài đặt">⚙️</button>
   <span class="langseg" id="ovLang"><button data-l="vi" type="button">VI</button><button data-l="en" type="button">EN</button></span>
   <div class="card" id="card"></div>
+</div>
+
+<button id="gearBtn" type="button" title="Cài đặt" aria-label="Cài đặt">⚙️</button>
+
+<div id="setOverlay">
+  <div class="setcard">
+    <h2 id="setTitle">⚙️ Cài đặt</h2>
+    <div class="setrow"><label id="setNameLabel" for="setName">Tên người chơi</label>
+      <input id="setName" type="text" maxlength="24" placeholder="Nhập tên của bạn…"></div>
+    <div class="setrow"><label id="setLangLabel">Ngôn ngữ</label>
+      <span class="langseg" id="setLangSeg"><button data-l="vi" type="button">VI</button><button data-l="en" type="button">EN</button></span></div>
+    <div class="setrow"><label id="setMusicLabel">Nhạc nền</label>
+      <button class="settoggle" id="setMusicBtn" type="button">Bật</button></div>
+    <div class="setrow"><label id="setVoiceLabel">Giọng cà khịa</label>
+      <button class="settoggle" id="setVoiceBtn" type="button">Bật</button></div>
+    <button class="setwide" id="setHowBtn" type="button">📖 Xem lại hướng dẫn</button>
+    <button class="setwide danger" id="setExitBtn" type="button">🚪 Thoát màn</button>
+    <button class="setwide gold" id="setCloseBtn" type="button">Đóng</button>
+  </div>
 </div>
 
 <script type="module">
 import * as THREE from 'three';
 "use strict";
 /* Xếp Chữ 3D — bản mẫu 3D THẬT (three.js): 1 đảo voxel, 6 màn, 2 ngôn ngữ VI/EN.
+   Mọi từ đều dài >= 5 kí tự (có cả cụm từ, khoảng trắng = khoảng trống giữa 2 nhóm ô).
    Mỗi màn có CÂU ĐỐ gợi ý (nhắc lại + đọc lên mỗi ~20s). Chữ đúng rơi theo lịch nhỏ giọt
    với số bản HỮU HẠN (cần 1-2 -> 3 bản, cần 3+ -> +1 bản; dấu 2 bản) — quái ăn hết một
    loại chữ còn thiếu là THUA màn. 3 loại quái tranh chữ: Nhí (nhỏ, nhanh, ăn mọi chữ),
-   Tham (to, chậm, săn chữ vàng, tha 1 chữ rồi rút), Úp (úp mặt chữ rồi chạy).
-   Kéo nền trống = xoay đảo 360° (có quán tính). Thắng màn = hiện quà (mã demo).
+   Tham (to, chậm, săn chữ đang cần, tha 1 chữ rồi rút), Úp (úp mặt chữ rồi chạy).
+   MỖI KÍ TỰ MỘT MÀU riêng cố định — màu không tiết lộ chữ đúng/sai; mưa chữ nhiễu dày
+   và sặc sỡ gây hoa mắt. Kéo nền trống = xoay đảo 360° (có quán tính).
+   Thắng màn = hiện quà (mã demo). Nút ⚙️ mở Cài đặt (tên người chơi, ngôn ngữ, nhạc
+   nền WebAudio tự soạn, giọng cà khịa, xem lại hướng dẫn, thoát màn) và TỰ TẠM DỪNG ván.
    Mọi vật thể gameplay là mesh 3D thật; HUD là DOM gọn phủ phía trên. */
 const LDEF = {
   vi: [
-    { word:"MÈO", emoji:"🐱", name:"con mèo", nameAlt:"CAT", time:60, fallMs:5000, cap:12,
-      riddle:"Con gì kêu meo meo, hay bắt chuột trong nhà?",
-      letters:["M","È","O"], distractors:["A","B","N","T","U"], monsters:[] },
-    { word:"BÁNH", emoji:"🍰", name:"cái bánh", nameAlt:"CAKE", time:65, fallMs:3400, cap:12,
-      riddle:"Món gì ngọt mềm, sinh nhật hay cắm nến lên thổi phù?",
-      letters:["B","Á","N","H"], distractors:["C","E","G","K","M","O"], flipped:true,
+    { word:"CON THỎ", emoji:"🐰", name:"con thỏ", nameAlt:"RABBIT", time:80, fallMs:3000, cap:12,
+      riddle:"Con gì tai dài, mắt hồng, thích gặm cà rốt, nhảy lò cò?",
+      letters:["C","O","N","T","H","Ỏ"], distractors:["A","B","D","G","K","M","P","S","Á","É","Ô","Ú"], monsters:[] },
+    { word:"CÁ SẤU", emoji:"🐊", name:"con cá sấu", nameAlt:"CROCODILE", time:85, fallMs:2600, cap:12,
+      riddle:"Con gì sống ở sông, miệng dài đầy răng nhọn, nằm im như khúc gỗ?",
+      letters:["C","Á","S","Ấ","U"], distractors:["B","D","G","H","K","M","N","O","P","T","Ê","Ơ"], flipped:true,
       monsters:["nhi"], maxMonsters:2 },
-    { word:"ẾCH", emoji:"🐸", name:"con ếch", nameAlt:"FROG", time:75, fallMs:3000, cap:12,
-      riddle:"Con gì da xanh, nhảy tưng tưng, kêu ộp ộp bên bờ ao?",
-      letters:["E","C","H"], marks:["^","´"], markFor:{ "^":"mũ", "´":"sắc" },
-      distractors:["A","G","O","T","U"], monsters:["nhi","up"], maxMonsters:2 },
-    { word:"GÀ", emoji:"🐔", name:"con gà", nameAlt:"HEN", time:70, fallMs:2800, cap:12,
-      riddle:"Con gì có mào đỏ, gáy ò ó o gọi mặt trời dậy?",
-      letters:["G","À"], distractors:["B","C","H","M","N","O","T"],
+    { word:"CHUỐI", emoji:"🍌", name:"quả chuối", nameAlt:"BANANA", time:90, fallMs:2400, cap:12,
+      riddle:"Quả gì vỏ vàng cong cong, bóc ra thơm ngọt, khỉ mê nhất?",
+      letters:["C","H","U","O","I"], marks:["^","´"], markFor:{ "^":"mũ", "´":"sắc" },
+      assemble:"Ố", assembleBase:"O",
+      distractors:["A","B","D","G","K","M","N","P","S","T","V","Ă"],
+      monsters:["nhi","up"], maxMonsters:2 },
+    { word:"DƯA HẤU", emoji:"🍉", name:"quả dưa hấu", nameAlt:"WATERMELON", time:90, fallMs:2200, cap:12,
+      riddle:"Quả gì vỏ xanh ruột đỏ, hạt đen, ăn vào mát rượi ngày hè?",
+      letters:["D","Ư","A","H","Ấ","U"], distractors:["B","C","G","K","M","N","O","P","S","T","É","Ô"],
       monsters:["nhi","tham","up"], maxMonsters:2 },
-    { word:"CÁ", emoji:"🐟", name:"con cá", nameAlt:"FISH", time:70, fallMs:2400, cap:12,
-      riddle:"Con gì sống dưới nước, bơi tung tăng, thở bằng mang?",
-      letters:["C","Á"], distractors:["B","G","H","M","N","O"],
+    { word:"CẦU VỒNG", emoji:"🌈", name:"cầu vồng", nameAlt:"RAINBOW", time:95, fallMs:2000, cap:12,
+      riddle:"Thứ gì bảy màu cong cong bắc qua trời sau cơn mưa?",
+      letters:["C","Ầ","U","V","Ồ","N","G"], distractors:["A","B","D","H","K","M","P","S","T","Ă","Ê","Ơ"],
       monsters:["nhi","tham","up"], maxMonsters:3 },
-    { word:"HOA", emoji:"🌸", name:"bông hoa", nameAlt:"FLOWER", time:90, fallMs:2100, cap:12,
-      riddle:"Thứ gì nở muôn màu, thơm ngát, ong bướm đua nhau tới thăm?",
-      letters:["H","O","A"], distractors:["B","C","G","M","N","T","U"],
+    { word:"MẶT TRỜI", emoji:"☀️", name:"mặt trời", nameAlt:"SUN", time:100, fallMs:1800, cap:12,
+      riddle:"Thứ gì tròn sáng chói, mọc buổi sáng, sưởi ấm cả trái đất?",
+      letters:["M","Ặ","T","T","R","Ờ","I"], distractors:["A","B","C","D","G","H","K","N","O","P","S","Ư"],
       monsters:["nhi","tham","up"], maxMonsters:3 }
   ],
   en: [
-    { word:"CAT", emoji:"🐱", name:"cat", nameAlt:"con mèo", time:60, fallMs:5000, cap:12,
-      riddle:"What says meow and chases mice around the house?",
-      letters:["C","A","T"], distractors:["B","D","E","G","O","U"], monsters:[] },
-    { word:"CAKE", emoji:"🍰", name:"cake", nameAlt:"cái bánh", time:65, fallMs:3400, cap:12,
-      riddle:"What sweet, soft treat holds the candles at a birthday party?",
-      letters:["C","A","K","E"], distractors:["B","D","F","G","H","O"], flipped:true,
+    { word:"APPLE", emoji:"🍎", name:"apple", nameAlt:"quả táo", time:80, fallMs:3000, cap:12,
+      riddle:"What red, crunchy fruit is said to keep the doctor away?",
+      letters:["A","P","P","L","E"], distractors:["B","C","D","G","H","K","M","N","O","R","T","U"], monsters:[] },
+    { word:"BREAD", emoji:"🍞", name:"bread", nameAlt:"bánh mì", time:85, fallMs:2600, cap:12,
+      riddle:"What soft baked food do we slice for sandwiches?",
+      letters:["B","R","E","A","D"], distractors:["C","F","G","H","K","L","M","N","O","P","S","T"], flipped:true,
       monsters:["nhi"], maxMonsters:2 },
-    { word:"FROG", emoji:"🐸", name:"frog", nameAlt:"con ếch", time:75, fallMs:3000, cap:12,
-      riddle:"What green jumper croaks 'ribbit' by the pond?",
-      letters:["F","R","O","G"], distractors:["A","C","E","H","T","U"],
+    { word:"TIGER", emoji:"🐯", name:"tiger", nameAlt:"con hổ", time:85, fallMs:2400, cap:12,
+      riddle:"What big orange cat wears black stripes in the jungle?",
+      letters:["T","I","G","E","R"], distractors:["A","B","C","D","F","H","K","L","M","N","O","P"],
       monsters:["nhi","up"], maxMonsters:2 },
-    { word:"HEN", emoji:"🐔", name:"hen", nameAlt:"con gà", time:70, fallMs:2800, cap:12,
-      riddle:"What feathered farm friend lays eggs and wears a red comb?",
-      letters:["H","E","N"], distractors:["B","C","F","G","L","M","O"],
+    { word:"MONKEY", emoji:"🐵", name:"monkey", nameAlt:"con khỉ", time:90, fallMs:2200, cap:12,
+      riddle:"What clever animal swings through trees and loves bananas?",
+      letters:["M","O","N","K","E","Y"], distractors:["A","B","C","D","F","G","H","I","L","P","R","S"],
       monsters:["nhi","tham","up"], maxMonsters:2 },
-    { word:"FISH", emoji:"🐟", name:"fish", nameAlt:"con cá", time:70, fallMs:2400, cap:12,
-      riddle:"What swims through the water and breathes through gills?",
-      letters:["F","I","S","H"], distractors:["B","C","D","G","M","N","O"],
+    { word:"TURTLE", emoji:"🐢", name:"turtle", nameAlt:"con rùa", time:95, fallMs:2000, cap:12,
+      riddle:"What slow animal carries its house on its back?",
+      letters:["T","U","R","T","L","E"], distractors:["A","B","C","D","F","G","H","I","K","M","N","O"],
       monsters:["nhi","tham","up"], maxMonsters:3 },
-    { word:"FLOWER", emoji:"🌸", name:"flower", nameAlt:"bông hoa", time:90, fallMs:2100, cap:12,
-      riddle:"What blooms in bright colors and smells sweet to bees?",
-      letters:["F","L","O","W","E","R"], distractors:["A","B","C","G","H","M","N"],
+    { word:"BANANA", emoji:"🍌", name:"banana", nameAlt:"quả chuối", time:100, fallMs:1800, cap:12,
+      riddle:"What long yellow fruit do monkeys love to peel and eat?",
+      letters:["B","A","N","A","N","A"], distractors:["C","D","E","G","H","K","L","M","O","P","R","T"],
       monsters:["nhi","tham","up"], maxMonsters:3 }
   ]
 };
@@ -158,12 +199,12 @@ const STR = {
     slotDone:"Ô này xong rồi.",
     msgFlipped:"Khối đang úp mặt! Chạm đúp (2 lần nhanh) để lật nó lên.",
     flippedDone:"Lật khối lên rồi! Giờ chạm để chọn nó.",
-    eBaseOk:"Đúng rồi! Giờ gắn dấu mũ ^ lên chữ E.",
-    eNeedBase:"Ô đầu cần chữ E trước, rồi mới gắn dấu!",
-    hatOk:"Gắn mũ xong! Còn dấu sắc ´ nữa.",
-    eschDone:"Ế! Lắp dấu xong — tuyệt vời!",
+    buildBaseOk:(base, mName, mSym) => "Đúng rồi! Giờ gắn dấu " + mName + " (" + mSym + ") lên chữ " + base + ".",
+    buildNeedBase: base => "Ô này cần chữ " + base + " trước, rồi mới gắn dấu!",
+    buildNextOk:(mName, mSym) => "Gắn dấu xong! Còn dấu " + mName + " (" + mSym + ") nữa.",
+    buildDone: ch => ch + "! Lắp dấu xong — tuyệt vời!",
     wrongMark:(name, sym) => "Sai dấu rồi! Cần dấu " + name + " (" + sym + ").",
-    eschWaitMark:"Ô này đang chờ gắn dấu, không lắp chữ nữa!",
+    buildWaitMark:"Ô này đang chờ gắn dấu, không lắp chữ nữa!",
     correctMsg:"Đúng! Khối khớp vào ô rồi.",
     markOnPlain:"Khối dấu chỉ dùng cho chữ có dấu thôi!",
     wrongLetter: ch => "Sai rồi! Ô này cần chữ " + ch + ".",
@@ -185,6 +226,12 @@ const STR = {
     giftReal:"Bản thật: qua màn là nhận quà qua TikTok của studio 🎵",
     loseLetter: ch => "Quái ăn mất chữ " + ch + " cuối cùng — không ghép được từ nữa!",
     rotateHint:"🔄 Kéo nền trống để xoay đảo 360° ngắm mọi góc!",
+    settings:"⚙️ Cài đặt",
+    nameLabel:"Tên người chơi", namePh:"Nhập tên của bạn…",
+    langLabel:"Ngôn ngữ", musicLabel:"Nhạc nền", voiceLabel:"Giọng cà khịa (đọc thoại)",
+    on:"Bật", off:"Tắt",
+    howto:"📖 Xem lại hướng dẫn", exitLevel:"🚪 Thoát màn (về màn hình đầu)", close:"Đóng",
+    winGreet: n => "Chúc mừng " + n + "! Bạn xếp đúng từ rồi!",
     nextLevel:"➡️ Màn tiếp theo", seeSummary:"🏆 Xem tổng kết",
     sumTitle:"Bản mẫu xong!",
     sumBody:(words, st, sc) => "Thầy xếp xong cả 6 từ: <b>" + words + "</b><br>Tổng sao: <b>" + st + "/18</b> • Tổng điểm: <b>" + sc + "</b>",
@@ -202,7 +249,7 @@ const STR = {
       '🌊 Chữ rơi liên tục: đảo đầy (12 khối) là <b>mất 1 tim</b>. Chạm chữ thừa rồi bấm 🗑️ (hoặc kéo vào thùng đỏ) để dọn (+5đ).<br>' +
       '🔥 Lắp đúng liên tiếp trong 5 giây → <b>combo nhân điểm</b>.<br>' +
       (L.flipped ? '🔄 Khối úp mặt (chữ ngược): <b>chạm đúp</b> để lật.<br>' : '') +
-      (L.marks ? '✍️ Màn này lắp dấu: E → gắn mũ ^ → gắn sắc ´ = <b>Ế</b>.<br>' : '') +
+      (L.assemble ? '✍️ Màn này lắp dấu: ' + L.assembleBase + ' → gắn mũ ^ → gắn sắc ´ = <b>' + L.assemble + '</b>.<br>' : '') +
       (L.monsters && L.monsters.length ? '👹 Quái ra <b>giành chữ</b> với bạn: quái nhỏ chạm 1 lần, quái úp 2 lần, quái tham 3 lần để đuổi. Chữ đúng chỉ có vài bản — quái ăn hết một loại chữ còn thiếu là <b>thua màn</b>!<br>' : '') +
       '🧩 Thẻ gợi ý là một <b>câu đố</b>: đoán từ rồi xếp chữ. Câu đố sẽ được nhắc lại và đọc lên.<br>' +
       '🌀 <b>Kéo nền trống</b> để xoay đảo 360° ngắm mọi góc.<br>' +
@@ -219,12 +266,12 @@ const STR = {
     slotDone:"That slot is already done.",
     msgFlipped:"That block is face-down! Double-tap (2 quick taps) to flip it.",
     flippedDone:"Flipped! Now tap to pick it up.",
-    eBaseOk:"Right! Now put the circumflex ^ on the E.",
-    eNeedBase:"This slot needs the letter E first, then the marks!",
-    hatOk:"Circumflex on! Now the acute accent ´.",
-    eschDone:"Ế! Marks complete — brilliant!",
+    buildBaseOk:(base, mName, mSym) => "Right! Now put the " + mName + " (" + mSym + ") on the " + base + ".",
+    buildNeedBase: base => "This slot needs the letter " + base + " first, then its marks!",
+    buildNextOk:(mName, mSym) => "Mark on! Now the " + mName + " (" + mSym + ").",
+    buildDone: ch => ch + "! Marks complete — brilliant!",
     wrongMark:(name, sym) => "Wrong mark! It needs the " + name + " (" + sym + ").",
-    eschWaitMark:"This slot is waiting for its marks — no more letters!",
+    buildWaitMark:"This slot is waiting for its marks — no more letters!",
     correctMsg:"Correct! The block clicked into its slot.",
     markOnPlain:"Mark blocks only go on letters that take marks!",
     wrongLetter: ch => "Wrong! This slot needs the letter " + ch + ".",
@@ -246,6 +293,12 @@ const STR = {
     giftReal:"Full game: clear a level, claim your gift via the studio's TikTok 🎵",
     loseLetter: ch => "The monsters ate the last '" + ch + "' — the word can't be finished!",
     rotateHint:"🔄 Drag the empty background to spin the island a full 360°!",
+    settings:"⚙️ Settings",
+    nameLabel:"Player name", namePh:"Type your name…",
+    langLabel:"Language", musicLabel:"Background music", voiceLabel:"Banter voice (reads lines aloud)",
+    on:"On", off:"Off",
+    howto:"📖 How to play", exitLevel:"🚪 Exit level (back to start)", close:"Close",
+    winGreet: n => "Well done, " + n + "! You built the word!",
     nextLevel:"➡️ Next level", seeSummary:"🏆 See results",
     sumTitle:"Prototype complete!",
     sumBody:(words, st, sc) => "You finished all 6 words: <b>" + words + "</b><br>Total stars: <b>" + st + "/18</b> • Total score: <b>" + sc + "</b>",
@@ -263,7 +316,7 @@ const STR = {
       '🌊 Letters keep raining: a full island (12 blocks) costs <b>1 heart</b>. Tap an extra block then press 🗑️ (or drag it into the red bin) to clear it (+5 pts).<br>' +
       '🔥 Place correct letters within 5 seconds of each other → <b>combo multiplies points</b>.<br>' +
       (L.flipped ? '🔄 Face-down blocks (upside-down letters): <b>double-tap</b> to flip them.<br>' : '') +
-      (L.marks ? '✍️ This level builds marks: E → add circumflex ^ → add acute ´ = <b>Ế</b>.<br>' : '') +
+      (L.assemble ? '✍️ This level builds marks: ' + L.assembleBase + ' → add circumflex ^ → add acute ´ = <b>' + L.assemble + '</b>.<br>' : '') +
       (L.monsters && L.monsters.length ? '👹 Monsters <b>race you for letters</b>: tap the small one 1 time, the trickster 2 times, the greedy one 3 times to chase them off. Needed letters are few — if monsters eat every copy of one letter, <b>the level is lost</b>!<br>' : '') +
       '🧩 The hint card is a <b>riddle</b>: guess the word, then build it. The riddle is repeated and read aloud.<br>' +
       '🌀 <b>Drag the empty background</b> to spin the island 360°.<br>' +
@@ -301,7 +354,8 @@ function beep(freq, dur=0.12, type="sine"){
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
   }catch(e){}
 }
-function speak(text){
+function speak(text, force){
+  if(!voiceOn && !force) return; // công tắc "Giọng cà khịa" trong Cài đặt
   try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = lang === "en" ? 0.95 : 0.85;
@@ -311,7 +365,7 @@ function speak(text){
   }catch(e){}
 }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function slotHasBase(idx){ const s = slotState[idx]; return s.ch === "Ế" && s.marksGot.includes("E-base"); }
+function slotHasBase(idx){ const s = slotState[idx]; return !!s.base && s.marksGot.includes("BASE"); }
 
 /* ================= BANTER (thoại cà khịa kiểu Đảo Đèn Lồng — VI + EN) =================
    Mỗi sự kiện 6 câu/ngôn ngữ, rút ngẫu nhiên không lặp liền kề; hiện toast thoại + đọc bằng speechSynthesis đúng ngôn ngữ. */
@@ -432,7 +486,7 @@ const BANTER = {
       "Đảo rung nhẹ: quái tới giờ ăn rồi.",
       "Quái vào sân! Cuộc đua giành chữ bắt đầu.",
       "Nghe tiếng nhảy tưng tưng không? Quái đó!",
-      "Quái đáp đảo! Đừng để nó đến gần chữ vàng.",
+      "Quái đáp đảo! Đừng để nó đến gần chữ đang cần.",
       "Một con quái vừa lẻn vào — mắt nó sáng rực.",
       "Quái tới! Tay bạn nhanh hay miệng nó nhanh đây?",
       "Báo động nhẹ: quái đang rình chữ trên đảo."
@@ -468,7 +522,7 @@ const BANTER = {
       "⚠️ Bản sao cuối của chữ {ch} đang ở ngoài đảo!",
       "Chữ {ch} chỉ còn một cơ hội — đừng để quái chạm vào!",
       "Báo động: chữ {ch} còn đúng 1 khối!",
-      "Giữ chữ {ch} như giữ vàng — quái đang rình kìa!",
+      "Giữ chữ {ch} như giữ báu vật — quái đang rình kìa!",
       "⚠️ Chữ {ch} cuối cùng! Lắp nó vào ô sớm đi.",
       "Còn 1 chữ {ch} duy nhất — tim đập mạnh chưa?",
       "Chữ {ch} là hàng hiếm rồi đó — bảo vệ nó!"
@@ -614,7 +668,7 @@ const BANTER = {
       "The island trembles slightly: feeding time for monsters.",
       "Monster on the field! The letter race begins.",
       "Hear that bouncing? That's a monster!",
-      "A monster landed! Don't let it near the gold letters.",
+      "A monster landed! Don't let it near the letters you need.",
       "One just snuck in — its eyes are glowing.",
       "Monster incoming! Your hands or its mouth — who's faster?",
       "Mild alert: a monster is stalking letters on the island."
@@ -683,6 +737,7 @@ const BANTER = {
 };
 const banterLast = {};
 function speakBanter(text){
+  if(!voiceOn) return; // công tắc "Giọng cà khịa" trong Cài đặt (chữ vẫn hiện trên toast)
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -729,6 +784,19 @@ function applyStatic(){
   $("helpBtn").textContent = S.help;
   $("speakBtn").title = S.speakLabel;
   $("speakBtn").setAttribute('aria-label', S.speakLabel);
+  $("setTitle").textContent = S.settings;
+  $("setNameLabel").textContent = S.nameLabel;
+  $("setName").placeholder = S.namePh;
+  $("setLangLabel").textContent = S.langLabel;
+  $("setMusicLabel").textContent = S.musicLabel;
+  $("setVoiceLabel").textContent = S.voiceLabel;
+  $("setHowBtn").textContent = S.howto;
+  $("setExitBtn").textContent = S.exitLevel;
+  $("setCloseBtn").textContent = S.close;
+  $("gearBtn").title = S.settings;
+  $("gearBtn").setAttribute('aria-label', S.settings);
+  $("ovGear").setAttribute('aria-label', S.settings);
+  refreshSettingsControls();
 }
 function setLang(l){
   if(l !== "vi" && l !== "en") return;
@@ -751,6 +819,95 @@ function setLang(l){
 function stopTimers(){
   clearInterval(timerId); clearInterval(monsterSpawnId); clearInterval(riddleId);
   levelRunning = false; clearMonsters();
+}
+
+/* ================= SETTINGS (⚙️ kiểu Đảo Đèn Lồng) =================
+   Mở panel = TỰ TẠM DỪNG ván (đóng băng đồng hồ, mưa chữ, quái, lịch rơi);
+   đóng panel = chạy tiếp, mọi mốc thời gian được cộng dồn phần đã dừng. */
+let playerName = "", musicOn = true, voiceOn = true;
+try{
+  playerName = localStorage.getItem("xc3d_name") || "";
+  musicOn = localStorage.getItem("xc3d_music") !== "0";
+  voiceOn = localStorage.getItem("xc3d_voice") !== "0";
+}catch(e){}
+let paused = false, pauseStartAt = 0;
+
+function clearTimers(){ clearInterval(timerId); clearInterval(monsterSpawnId); clearInterval(riddleId); }
+function startTimers(){
+  timerId = setInterval(tick, 1000);
+  monsterSpawnId = setInterval(monsterSpawnTick, 500);
+  riddleId = setInterval(() => { if(levelRunning && !paused && $("overlay").style.display === "none") remindRiddle(); }, 20000);
+}
+
+/* Nhạc nền tự soạn 100% bằng WebAudio (giai điệu ngũ cung vui tai, lặp vòng, không file ngoài) */
+const Music = (() => {
+  let ctx = null, timer = null, step = 0, nextT = 0;
+  const MEL = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
+               523.25, 587.33, 659.25, 523.25, 440.00, 523.25, 587.33, 0];
+  const BASS = [130.81, 196.00, 174.61, 196.00]; // C3 G3 F3 G3 — đổi mỗi 4 bước
+  function note(f, t, d, type, vol){
+    if(!f || !ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + d + 0.05);
+  }
+  function tickSched(){
+    if(!ctx) return;
+    while(nextT < ctx.currentTime + 0.35){
+      const s = step % MEL.length;
+      note(MEL[s], nextT, 0.19, 'triangle', 0.05);
+      if(s % 4 === 0) note(BASS[((s / 4) | 0) % 4], nextT, 0.7, 'sine', 0.045);
+      nextT += 0.21; step++;
+    }
+  }
+  return {
+    start(){
+      if(!musicOn) return;
+      try{
+        if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if(ctx.state === 'suspended') ctx.resume();
+        if(timer) return;
+        step = 0; nextT = ctx.currentTime + 0.06;
+        timer = setInterval(tickSched, 120);
+      }catch(e){}
+    },
+    stop(){ if(timer){ clearInterval(timer); timer = null; } },
+    get playing(){ return !!timer; }
+  };
+})();
+
+function refreshSettingsControls(){
+  $("setName").value = playerName;
+  $("setMusicBtn").textContent = musicOn ? S.on : S.off;
+  $("setMusicBtn").classList.toggle("on", musicOn);
+  $("setVoiceBtn").textContent = voiceOn ? S.on : S.off;
+  $("setVoiceBtn").classList.toggle("on", voiceOn);
+  syncLangButtons();
+}
+function openSettings(){
+  refreshSettingsControls();
+  $("setOverlay").style.display = "flex";
+  if(levelRunning && !paused){
+    paused = true; pauseStartAt = performance.now();
+    clearTimers(); // đóng băng: đồng hồ đếm, quái xuất hiện, nhắc câu đố
+  }
+}
+function closeSettings(resume){
+  $("setOverlay").style.display = "none";
+  if(!paused) return;
+  paused = false;
+  if(resume === false) return; // caller tự khởi động lại ván (đổi ngôn ngữ / thoát màn)
+  const delta = performance.now() - pauseStartAt;
+  levelStartAt += delta;
+  window.__nextFallAt += delta;
+  if(isFinite(nextMonsterAt)) nextMonsterAt += delta;
+  if(lastCorrect) lastCorrect += delta;
+  monsters.forEach(m => { m.leaveAt += delta; if(m.pauseUntil) m.pauseUntil += delta; m.retargetAt += delta; if(m.noTargetSince) m.noTargetSince += delta; });
+  if(levelRunning) startTimers();
 }
 
 /* ================= THREE SETUP ================= */
@@ -864,24 +1021,58 @@ const MAT = {
 };
 const grassBoxMats = [MAT.dirt, MAT.dirt, MAT.grass, MAT.dirtDark, MAT.dirt, MAT.dirt];
 
+/* ===== BẢNG MÀU CỐ ĐỊNH: mỗi kí tự MỘT màu riêng (hue HSL) =====
+   Cùng một kí tự luôn cùng một màu — trên khối chữ cần, khối chữ nhiễu và khối dấu
+   đều vậy. Màu KHÔNG mang thông tin đúng/sai (bỏ hẳn mã vàng = chữ cần, xám = chữ nhiễu).
+   Kí tự lạ ngoài bảng: suy ra tất định từ mã ký tự (góc vàng) nên vẫn ổn định. */
+const LETTER_HUE = {
+  A:298, B:76, C:213, D:351, E:128, F:266, G:50, H:181, I:318, J:96, K:233, L:335,
+  M:148, N:272, O:63, P:201, Q:338, R:98, S:238, T:18, U:152, V:306, W:83, X:221, Y:358, Z:136,
+  "Ă":88, "Â":24, "Ê":190, "Ô":226, "Ơ":284, "Ư":246, "Đ":158,
+  "Á":262, "À":340, "Ả":105, "Ã":20, "Ạ":0,
+  "Ấ":150, "Ầ":235, "Ẩ":55, "Ẫ":320, "Ậ":95,
+  "Ắ":275, "Ằ":35, "Ẳ":180, "Ẵ":130, "Ặ":230,
+  "É":45, "È":170, "Ẻ":290, "Ẽ":70, "Ẹ":215,
+  "Ế":195, "Ề":260, "Ể":15, "Ễ":110, "Ệ":330,
+  "Í":60, "Ì":240, "Ỉ":140, "Ĩ":300, "Ị":185,
+  "Ó":210, "Ò":355, "Ỏ":90, "Õ":255, "Ọ":125,
+  "Ố":248, "Ồ":186, "Ổ":280, "Ỗ":40, "Ộ":100,
+  "Ớ":310, "Ờ":65, "Ở":175, "Ỡ":225, "Ợ":135,
+  "Ú":268, "Ù":30, "Ủ":145, "Ũ":195, "Ụ":85,
+  "Ứ":115, "Ừ":120, "Ử":350, "Ữ":80, "Ự":200,
+  "Ý":325, "Ỳ":75, "Ỷ":165, "Ỹ":215, "Ỵ":295,
+  "^":160, "´":205
+};
+function letterHue(ch){
+  if(LETTER_HUE[ch] !== undefined) return LETTER_HUE[ch];
+  const cp = ch.codePointAt(0) || 65;
+  return Math.round((cp * 137.508) % 360);
+}
+function letterColor(ch){ return 'hsl(' + letterHue(ch) + ',72%,52%)'; }
+
 const texCache = {};
-function letterTexture(ch, kind){
-  const key = kind + "|" + ch;
-  if(texCache[key]) return texCache[key];
+function letterTexture(ch){
+  if(texCache[ch]) return texCache[ch];
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  const cols = kind === 'mark' ? ['#a5f3fc','#38bdf8'] : kind === 'distractor' ? ['#eef2f7','#94a3b8'] : ['#ffe066','#f5a623'];
-  const gr = g.createLinearGradient(0,0,0,256); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]);
-  g.fillStyle = gr; g.fillRect(0,0,256,256);
-  g.strokeStyle = 'rgba(60,30,0,0.28)'; g.lineWidth = 12;
-  g.strokeRect(10,10,236,236);
-  g.fillStyle = kind === 'mark' ? '#075985' : kind === 'distractor' ? '#334155' : '#4a2c00';
+  const hue = letterHue(ch);
+  // thân khối: màu riêng của kí tự (bão hoà) — nhìn từ cạnh/góc cũng nhận ra màu
+  g.fillStyle = 'hsl(' + hue + ',72%,52%)'; g.fillRect(0,0,256,256);
+  g.strokeStyle = 'hsl(' + hue + ',75%,36%)'; g.lineWidth = 14;
+  g.strokeRect(7,7,242,242);
+  // mặt chữ: tấm sáng + nét chữ đậm tương phản mạnh (đọc rõ ở kích thước nhỏ)
+  g.fillStyle = '#fff6e0';
+  g.strokeStyle = 'hsl(' + hue + ',75%,38%)'; g.lineWidth = 7;
+  if(g.roundRect){ g.beginPath(); g.roundRect(34,34,188,188,26); g.fill(); g.stroke(); }
+  else { g.fillRect(34,34,188,188); g.strokeRect(34,34,188,188); }
+  g.fillStyle = '#262019';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 ' + (kind === 'mark' ? 165 : 148) + 'px Arial, sans-serif';
+  const isMark = (ch === '^' || ch === '´');
+  g.font = '900 ' + (isMark ? 170 : 148) + 'px Arial, sans-serif';
   g.fillText(ch, 128, 140);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  texCache[key] = t; return t;
+  texCache[ch] = t; return t;
 }
 
 /* ================= ISLAND ================= */
@@ -942,19 +1133,23 @@ const binGroup = new THREE.Group();
 const SLOT_Z = -2.55, SLOT_CUBE_Y = 0.95;
 let slotObjs = [];
 function buildSlots(){
-  slotObjs.forEach(s => scene.remove(s.group));
+  slotObjs.forEach(s => { if(s) scene.remove(s.group); });
   slotObjs = [];
   const n = slotState.length;
+  // Từ dài (tối đa 8 vị trí kể cả khoảng trống) thu hẹp bước ô để hàng ô luôn gọn trong đảo.
+  const step = n > 1 ? Math.min(1.4, 7.8 / (n - 1)) : 1.4;
+  const wf = step / 1.4; // hệ số thu bề ngang ô theo bước
   slotState.forEach((s, idx) => {
-    const x = (idx - (n-1)/2) * 1.4;
+    if(s.gap){ slotObjs.push(null); return; } // khoảng trắng giữa 2 nhóm ô: chỉ là khoảng trống
+    const x = (idx - (n-1)/2) * step;
     const group = new THREE.Group();
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 1.15), MAT.stone);
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.15 * wf, 0.32, 1.15 * wf), MAT.stone);
     ped.position.set(0, 0.16, 0); ped.receiveShadow = true; group.add(ped);
     const plateMat = new THREE.MeshStandardMaterial({ color:0x2a1650, emissive:0xffb020, emissiveIntensity:0.42, roughness:0.4 });
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.5, 0.12), plateMat);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.28 * wf, 1.5, 0.12), plateMat);
     plate.position.set(0, 1.08, -0.22); group.add(plate);
     const panelMat = new THREE.MeshStandardMaterial({ color:0x1c0f38, emissive:0xffd94d, emissiveIntensity:0.1, roughness:0.5 });
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.26, 0.06), panelMat);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.04 * wf, 1.26, 0.06), panelMat);
     panel.position.set(0, 1.08, -0.15); group.add(panel);
     group.position.set(x, 0, SLOT_Z);
     group.traverse(o => { o.userData.slotIdx = idx; });
@@ -967,6 +1162,7 @@ function buildSlots(){
 }
 function syncSlots(){
   slotObjs.forEach((o, idx) => {
+    if(!o) return;
     const s = slotState[idx];
     if(s.done){ o.plateMat.emissive.setHex(0x51ff7a); o.plateMat.emissiveIntensity = 0.55; }
     else if(slotHasBase(idx)){ o.plateMat.emissive.setHex(0xff9f43); o.plateMat.emissiveIntensity = 0.6; }
@@ -989,7 +1185,7 @@ function spawnBlock(spec){
   const cell = freeCell();
   if(!cell) return null;
   const isMark = spec.kind === 'mark';
-  const mat = new THREE.MeshStandardMaterial({ map: letterTexture(spec.ch, spec.kind), roughness:0.5, metalness:0.03 });
+  const mat = new THREE.MeshStandardMaterial({ map: letterTexture(spec.ch), roughness:0.5, metalness:0.03 });
   const mesh = new THREE.Mesh(isMark ? markGeo : blockGeo, mat);
   mesh.castShadow = true;
   mesh.position.set(cell.x, 6.4 + Math.random()*1.6, cell.z);
@@ -1064,31 +1260,35 @@ function flyToSlot(b, toPos, scaleTo, rotZTo){
 }
 function placeInSlot(idx){
   const s = slotState[idx];
+  if(!s || s.gap) return;
   if(!selected){ setMsg(S.pickFirst); return; }
   if(s.done){ setMsg(S.slotDone); setSelected(null); renderHUD(); return; }
   const L = LEVELS[lv], b = selected;
-  if(s.ch === "Ế"){
+  if(s.base){ // ô lắp dấu (vd Ố = O + mũ ^ + sắc ´): cần chữ gốc trước, rồi từng dấu theo thứ tự
     if(!slotHasBase(idx)){
-      if(b.kind === "letter" && b.ch === "E"){
-        s.marksGot.push("E-base"); b.used = true;
+      if(b.kind === "letter" && b.ch === s.base){
+        s.marksGot.push("BASE"); b.used = true;
         flyToSlot(b, slotObjs[idx].cubePos);
-        correctHit(S.eBaseOk);
-      } else wrongHitBlock(b, S.eNeedBase);
+        const m0 = s.needMarks[0];
+        correctHit(S.buildBaseOk(s.base, (L.markFor||{})[m0] || m0, m0));
+      } else wrongHitBlock(b, S.buildNeedBase(s.base));
       setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
     }
     if(b.kind === "mark"){
-      const need = s.marksGot.includes("^") ? "´" : "^";
-      if(b.ch === need){
+      const need = s.needMarks.find(mk => !s.marksGot.includes(mk));
+      if(need && b.ch === need){
         s.marksGot.push(b.ch); b.used = true;
-        const mp = slotObjs[idx].markPos[need === "^" ? 0 : 1];
-        if(need === "^") flyToSlot(b, mp, new THREE.Vector3(0.68,0.36,0.68), 0);
+        const mi = s.needMarks.indexOf(need);
+        const mp = slotObjs[idx].markPos[mi] || slotObjs[idx].markPos[0];
+        if(mi === 0) flyToSlot(b, mp, new THREE.Vector3(0.68,0.36,0.68), 0);
         else flyToSlot(b, mp, new THREE.Vector3(0.55,0.22,0.55), -0.5);
-        if(b.ch === "´"){ s.done = true; correctHit(S.eschDone); }
-        else correctHit(S.hatOk);
+        const remaining = s.needMarks.find(mk => !s.marksGot.includes(mk));
+        if(!remaining){ s.done = true; correctHit(S.buildDone(s.ch)); }
+        else correctHit(S.buildNextOk((L.markFor||{})[remaining] || remaining, remaining));
       } else wrongHitBlock(b, S.wrongMark((L.markFor||{})[need] || need, need));
       setSelected(null); syncSlots(); renderHUD(); checkWin(); return;
     }
-    wrongHitBlock(b, S.eschWaitMark);
+    wrongHitBlock(b, S.buildWaitMark);
     setSelected(null); syncSlots(); renderHUD(); return;
   }
   if(b.kind === "letter" && b.ch === s.ch){
@@ -1150,9 +1350,9 @@ function dropLetter(){
 /* trash (ported guard) */
 function tryTrash(b){
   if(!b) { setMsg(S.trashFirst); return; }
-  const needed = slotState.some(s=>!s.done && s.ch===b.ch) ||
-    (LEVELS[lv].marks||[]).includes(b.ch) ||
-    (b.ch==="E" && slotState.some(s=>s.ch==="Ế" && !s.done));
+  const needed = slotState.some(s=>!s.done && !s.base && s.ch===b.ch) ||
+    slotState.some(s=>s.base && !s.done && ((s.base===b.ch && !s.marksGot.includes("BASE")) ||
+      (b.kind==="mark" && s.needMarks.includes(b.ch) && !s.marksGot.includes(b.ch))));
   if(needed){ setMsg(S.trashNeeded); beep(200,0.1,"square"); return; }
   b.used = true; removeBlockMesh(b);
   if(selected === b) setSelected(null);
@@ -1163,7 +1363,7 @@ function tryTrash(b){
 
 /* ================= MONSTERS — 3 types racing the player for letters =================
    nhi  (Quái Nhí):  small + fast, eats ANY loose letter, 1 tap to chase off.
-   tham (Quái Tham): big + slow, hunts GOLD (needed) letters only, carries off ONE then leaves, 3 taps.
+   tham (Quái Tham): big + slow, hunts NEEDED letters only (by game state, never by color), carries off ONE then leaves, 3 taps.
    up   (Quái Úp):   trickster, flips a loose letter face-down instead of eating, then hops away, 2 taps.
    Needed letters are FINITE (see startLevel schedule): if monsters eat every remaining
    copy of a still-needed type, the level is LOST (evaluateNeeded). */
@@ -1261,11 +1461,11 @@ function monsterSpawnTick(){
 function neededOf(ch, kind){
   if(kind === 'mark'){
     let n = 0;
-    slotState.forEach(s => { if(s.ch === "Ế" && !s.done && !s.marksGot.includes(ch)) n++; });
+    slotState.forEach(s => { if(s.base && !s.done && s.needMarks.includes(ch) && !s.marksGot.includes(ch)) n++; });
     return n;
   }
-  let n = slotState.filter(s => !s.done && s.ch === ch).length;
-  if(ch === "E") slotState.forEach(s => { if(s.ch === "Ế" && !s.done && !s.marksGot.includes("E-base")) n++; });
+  let n = slotState.filter(s => !s.done && !s.base && s.ch === ch).length;
+  slotState.forEach(s => { if(s.base && !s.done && s.base === ch && !s.marksGot.includes("BASE")) n++; });
   return n;
 }
 function availOf(ch, kind){
@@ -1373,7 +1573,7 @@ function renderHUD(){
 }
 function startLevel(i, skipHelp){
   lv = i; const L = LEVELS[i];
-  clearInterval(timerId); clearInterval(monsterSpawnId); clearInterval(riddleId);
+  clearTimers();
   tray.forEach(b => { scene.remove(b.mesh); b.mat.dispose(); });
   tray = []; CELLS.forEach(c => c.by = null);
   setSelected(null);
@@ -1381,7 +1581,12 @@ function startLevel(i, skipHelp){
   hearts = 3; timeLeft = L.time; combo = 0; lastCorrect = 0;
   warnedTypes = new Set(); lastThreatAt = 0;
   orbitAngle = 0; orbitVel = 0; orbitDragging = false;
-  slotState = L.word.split("").map(ch => ({ ch, done:false, marksGot:[] }));
+  slotState = Array.from(L.word).map(ch => {
+    if(ch === " ") return { ch, gap:true, done:true, marksGot:[] };
+    const s = { ch, done:false, marksGot:[] };
+    if(L.assemble && ch === L.assemble){ s.base = L.assembleBase; s.needMarks = (L.marks || []).slice(); }
+    return s;
+  });
   buildSlots(); syncSlots();
   // Finite-copy trickle schedule: each needed letter type drops only a few copies TOTAL
   // (needed 1-2 -> 3 copies, needed 3+ -> needed+1; marks 2 copies each), spread over
@@ -1401,6 +1606,10 @@ function startLevel(i, skipHelp){
     });
     dropSchedule.sort((a, b) => a.at - b.at);
   })();
+  // Đảo mở màn đã đông vui: thả sẵn vài khối chữ NHIỄU đủ màu (gây hoa mắt ngay từ đầu).
+  for(let k = 0; k < 4; k++){
+    spawnBlock({ ch: L.distractors[Math.floor(Math.random() * L.distractors.length)], kind:"distractor", flipped: !!(L.flipped && Math.random() < 0.3) });
+  }
   levelStartAt = performance.now();
   window.__nextFallAt = levelStartAt + 2600;
   nextMonsterAt = (L.monsters && L.monsters.length) ? levelStartAt + 3500 : Infinity;
@@ -1411,9 +1620,7 @@ function startLevel(i, skipHelp){
   setMsg(S.tapHint);
   levelRunning = true;
   renderHUD();
-  timerId = setInterval(tick, 1000);
-  monsterSpawnId = setInterval(monsterSpawnTick, 500);
-  riddleId = setInterval(() => { if(levelRunning && $("overlay").style.display === "none") remindRiddle(); }, 20000);
+  startTimers();
   hideOverlay();
   if(i === 0 && !skipHelp){ pendingRotateToast = true; showHelp(true); }
   else {
@@ -1440,7 +1647,7 @@ function checkWin(){
     score += 200 + timeBonus;
     const stars = 1 + (hearts === 3 ? 1 : 0) + (timeLeft >= L.time/2 ? 1 : 0);
     starsTotal += stars;
-    slotObjs.forEach(o => burst(o.cubePos.clone().add(new THREE.Vector3(0,0.4,0.4)), 8, 0xffd94d));
+    slotObjs.forEach((o, idx) => { if(o) burst(o.cubePos.clone().add(new THREE.Vector3(0,0.4,0.4)), 8, letterColor(slotState[idx].ch)); });
     confetti();
     speak(L.word);
     renderHUD();
@@ -1466,6 +1673,7 @@ function showWin(stars, timeBonus){
   const last = lv === LEVELS.length - 1;
   $("card").innerHTML =
     '<div class="big">🎉</div><h2>' + S.winTitle(L.word) + '</h2>' +
+    (playerName ? '<p style="font-size:16px;margin:2px 0">🎉 ' + S.winGreet(playerName.replace(/[<>&"]/g, "")) + '</p>' : '') +
     '<div class="stars">' + "⭐".repeat(stars) + "☆".repeat(3-stars) + '</div>' +
     '<p>' + S.winBonus(timeBonus, score) + '</p>' +
     '<div style="background:#fff7e0;border:2px dashed #f5a623;border-radius:14px;padding:10px 12px;margin:10px 0">' +
@@ -1509,12 +1717,39 @@ function showHelp(first){
 }
 function hideOverlay(){ $("overlay").style.display = "none"; }
 
-$("speakBtn").onclick = () => speak(LEVELS[lv].name + ". " + LEVELS[lv].word);
+$("speakBtn").onclick = () => speak(LEVELS[lv].name + ". " + LEVELS[lv].word, true);
 $("hintChip").addEventListener('click', ev => { if(ev.target.closest('#speakBtn')) return; remindRiddle(); });
 $("hintRiddle").addEventListener('click', () => remindRiddle());
 $("helpBtn").onclick = () => showHelp(false);
 $("trashBtn").onclick = () => tryTrash(selected);
 document.querySelectorAll('.langseg button').forEach(b => { b.onclick = () => setLang(b.dataset.l); });
+
+/* ===== wiring Cài đặt (sau binding .langseg chung để nút ngôn ngữ trong panel thắng) ===== */
+$("gearBtn").onclick = () => openSettings();
+$("ovGear").onclick = () => openSettings();
+$("setCloseBtn").onclick = () => closeSettings(true);
+$("setName").addEventListener('input', ev => {
+  playerName = ev.target.value.trim();
+  try{ localStorage.setItem("xc3d_name", playerName); }catch(e){}
+});
+$("setMusicBtn").onclick = () => {
+  musicOn = !musicOn;
+  try{ localStorage.setItem("xc3d_music", musicOn ? "1" : "0"); }catch(e){}
+  if(musicOn) Music.start(); else Music.stop();
+  refreshSettingsControls();
+};
+$("setVoiceBtn").onclick = () => {
+  voiceOn = !voiceOn;
+  try{ localStorage.setItem("xc3d_voice", voiceOn ? "1" : "0"); }catch(e){}
+  refreshSettingsControls();
+};
+document.querySelectorAll('#setLangSeg button').forEach(b => { b.onclick = () => {
+  const l = b.dataset.l;
+  if(l !== lang){ closeSettings(false); setLang(l); }
+}; });
+$("setHowBtn").onclick = () => { closeSettings(true); showHelp(false); };
+$("setExitBtn").onclick = () => { closeSettings(false); score = 0; starsTotal = 0; startLevel(0); };
+document.addEventListener('pointerdown', () => { Music.start(); });
 
 /* ================= BLOCK ANIMATION ================= */
 function updateBlocks(dt, now){
@@ -1552,7 +1787,7 @@ function updateBlocks(dt, now){
       if(t >= 1){
         b.state = (b.scaleTo.y < 0.9) ? 'attached' : 'placed';
         b.punchT = 0;
-        burst(b.flyTo.clone().add(new THREE.Vector3(0,0.3,0.3)), b.state === 'placed' ? 10 : 6, 0xffd94d);
+        burst(b.flyTo.clone().add(new THREE.Vector3(0,0.3,0.3)), b.state === 'placed' ? 10 : 6, letterColor(b.ch));
       }
     } else if(b.state === 'placed' || b.state === 'attached'){
       if(b.punchT >= 0){
@@ -1598,7 +1833,7 @@ function pickList(){
   const arr = [binGroup];
   monsters.forEach(m => arr.push(m.group));
   tray.forEach(b => { if(['idle','falling','flipping'].includes(b.state)) arr.push(b.mesh); });
-  slotObjs.forEach(s => arr.push(s.group));
+  slotObjs.forEach(s => { if(s) arr.push(s.group); });
   return arr;
 }
 function pickAt(cx, cy){
@@ -1707,19 +1942,18 @@ function animate(){
   if(window.__freeze) return; // headless screenshot hook: hold last frame
   const dt = Math.min(clock.getDelta(), 0.05);
   const now = performance.now();
-  if(levelRunning){
+  if(levelRunning && !paused){
     if(dropSchedule.length && now - levelStartAt >= dropSchedule[0].at){
       if(spawnBlock(dropSchedule[0].spec)){ dropSchedule.shift(); renderHUD(); }
     } else if(now >= window.__nextFallAt){
       dropLetter(); window.__nextFallAt = now + LEVELS[lv].fallMs;
     }
   }
-  updateBlocks(dt, now);
-  updateMonsters(dt, now);
+  if(!paused){ updateBlocks(dt, now); updateMonsters(dt, now); }
   updateParticles(dt);
   clouds.forEach((c, i) => { c.position.x += dt*(0.14 + i*0.05); if(c.position.x > 17) c.position.x = -17; });
   const pulse = 0.42 + Math.sin(now*0.003)*0.1;
-  slotObjs.forEach((o, idx) => { if(slotState[idx] && !slotState[idx].done && !slotHasBase(idx)) o.plateMat.emissiveIntensity = pulse; });
+  slotObjs.forEach((o, idx) => { if(o && slotState[idx] && !slotState[idx].done && !slotHasBase(idx)) o.plateMat.emissiveIntensity = pulse; });
   lanternLight.intensity = 11 + Math.sin(now*0.006)*2.5;
   if(!orbitDragging){
     orbitAngle += orbitVel * dt;
@@ -1742,6 +1976,10 @@ window.addEventListener('resize', () => {
 /* debug / verification hooks */
 window.__game = {
   LEVELS, startLevel, selectBlock, placeInSlot, hideOverlay, setLang,
+  openSettings, closeSettings,
+  colorOf(ch){ return letterColor(ch); },
+  settingsState(){ return { name: playerName, musicOn, voiceOn, paused, musicPlaying: Music.playing,
+    setVisible: $("setOverlay").style.display === "flex" }; },
   block(ch){ return tray.find(b => !b.used && b.ch === ch && ['idle','falling'].includes(b.state)); },
   flushSchedule(){ let n = 0; while(dropSchedule.length){ const b = spawnBlock(dropSchedule[0].spec); if(!b) break; dropSchedule.shift(); n++; } return n; },
   scheduleCounts(){ const out = {}; const add = (ch, kind) => { const k = kind + ':' + ch; out[k] = (out[k] || 0) + 1; };
@@ -1763,7 +2001,7 @@ window.__game = {
   project(){
     const v = new THREE.Vector3(); const pts = {};
     const toPx = () => ({ x: Math.round((v.x*0.5+0.5)*window.innerWidth), y: Math.round((-v.y*0.5+0.5)*window.innerHeight) });
-    slotObjs.forEach((o,i) => { v.copy(o.cubePos); v.y += 0.75; v.project(camera); pts['slotTop'+i] = toPx();
+    slotObjs.forEach((o,i) => { if(!o) return; v.copy(o.cubePos); v.y += 0.75; v.project(camera); pts['slotTop'+i] = toPx();
                                    v.copy(o.cubePos); v.y -= 0.45; v.project(camera); pts['slotBot'+i] = toPx(); });
     [[-5,0,3.5],[5,0,3.5],[-5,0,-3],[5,0,-3],[0,-5,-0.5]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['isle'+i] = toPx(); });
     return pts;
