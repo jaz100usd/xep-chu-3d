@@ -97,6 +97,9 @@
   #blocksBar button:active{background:#7c3aed}
   #blocksBar #bDrop{background:#f59e0b;color:#3a2400}
   #blocksBar #bRot{background:#0ea5b7}
+  #heightGauge{display:none;position:fixed;left:8px;top:50%;transform:translateY(-50%);width:12px;height:190px;border-radius:7px;background:rgba(20,10,50,.55);border:1px solid rgba(255,255,255,.35);z-index:30;overflow:hidden}
+  #heightFill{position:absolute;bottom:0;left:0;right:0;height:0%;background:#22c55e;transition:height .25s}
+  #heightGauge .hzone{position:absolute;top:0;left:0;right:0;height:14%;background:rgba(239,68,68,.6)}
   .card .modepick{display:flex;gap:8px;margin-bottom:14px}
   .card .modepick button{flex:1;margin-top:0;font-size:15px;padding:12px 6px}
   .card .modepick button.active{background:#ffd93d;color:#4a2c00}
@@ -111,7 +114,7 @@
    sẵn có. Kèm chẩn đoán window.__ttsDiag + nút "Thử giọng đọc" trong Cài đặt (__xcSpeakTest)
    để lỗi plugin hiện RA MẶT thay vì im lặng. Trên trình duyệt web: giữ nguyên gốc. */
 (function(){
-  var diag = { installed: false, method: 'none', voices: 0, lastError: '' };
+  var diag = { installed: false, method: 'none', voices: 0, lastError: '', speakCalls: 0, lastText: '' };
   try { window.__ttsDiag = diag; } catch(e){}
   function plug(){ try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null; } catch(e){ return null; } }
   var isNative = false;
@@ -146,6 +149,7 @@
         rate: (u && u.rate) || 1.0, pitch: (u && u.pitch) || 1.0, volume: 1.0 };
       if(u && u.voice && typeof u.voice.__idx === 'number' && u.voice.__idx >= 0) opts.voice = u.voice.__idx;
       if(opts.voice === undefined){ var ix = pickIdx(opts.lang); if(ix >= 0) opts.voice = ix; }
+      diag.speakCalls++; diag.lastText = opts.text;
       pluginSpeak(opts).catch(function(){});
     } catch(e){ diag.lastError = 'shimSpeak: ' + ((e && e.message) || e); }
   }
@@ -197,6 +201,14 @@
         function(err){ return { ok: false, err: diag.lastError || ((err && err.message) || 'unknown'), method: diag.method }; });
     };
   } catch(e){}
+  try {
+    window.__xcSpeakRaw = function(text, lng, rate){
+      var opts = { text: text || '', lang: lng || 'vi-VN', rate: rate || 1.03, pitch: 1.0, volume: 1.0 };
+      var ix2 = pickIdx(opts.lang); if(ix2 >= 0) opts.voice = ix2;
+      diag.speakCalls++; diag.lastText = opts.text;
+      pluginSpeak(opts).catch(function(){});
+    };
+  } catch(e){}
 })();
 </script>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
@@ -228,6 +240,7 @@
     <button id="trashBtn">🗑️ Dọn chữ thừa (+5đ)</button>
     <button id="helpBtn">❓ Cách chơi</button>
   </div>
+  <div id="heightGauge"><div class="hzone"></div><div id="heightFill"></div></div>
   <div id="blocksBar">
     <button id="bLeft" type="button" aria-label="Sang trái">◀</button>
     <button id="bRight" type="button" aria-label="Sang phải">▶</button>
@@ -288,6 +301,7 @@
     <div class="setrow"><label id="setVoiceLabel">Giọng cà khịa</label>
       <button class="settoggle" id="setVoiceBtn" type="button">Bật</button></div>
     <button class="setwide" id="setTestVoiceBtn" type="button">🔊 Thử giọng đọc</button>
+    <div id="setDiagLine" style="font-size:11px;opacity:.75;margin-top:2px;word-break:break-word"></div>
     <div class="setrow"><label id="setAgeLabel">Độ tuổi</label>
       <span class="langseg" id="setAgeSeg"><button data-a="kid" type="button">&lt;18</button><button data-a="adult" type="button">18+</button></span></div>
     <button class="setwide" id="setHowBtn" type="button">📖 Xem lại hướng dẫn</button>
@@ -503,12 +517,12 @@ const STR = {
       '👆 <b>Kéo</b> để trượt khối trên mặt hố (hoặc dùng nút ◀ ▶ ▲ ▼), <b>chạm vào khối</b> để <b>xoay 90°</b>, nút <b>⬇ Thả</b> cho rơi thẳng xuống ngay.<br>' +
       '🎯 Đáy hố đã xây sẵn, chỉ <b>thiếu vài góc</b> — tìm đúng khối lấp vào chỗ thiếu. Lấp <b>đủ một lớp ngang</b> là lớp đó nổ tung, ghi điểm!<br>' +
       '🌀 Kéo vào <b>khối đang rơi</b> để trượt khối; kéo vào <b>bất cứ chỗ nào khác</b> để xoay camera 360° và nhìn từ trên xuống — ngó các góc khuất sau chồng khối. Chụm 2 ngón để zoom.<br>' +
-      '🔴 Chồng khối <b>vượt vạch đỏ</b> trên miệng hố là <b>thua</b>. Lấp đủ số lớp của màn là thắng: chồng càng thấp + về đích trước giờ chuẩn thì càng nhiều sao!</p>';
+      '🔴 Chồng khối <b>cao tới vạch đỏ</b> trên <b>thanh chiều cao</b> ở mép trái màn hình là <b>thua</b>. Lấp đủ số lớp của màn là thắng: chồng càng thấp + về đích trước giờ chuẩn thì càng nhiều sao!</p>';
     },
     blocksWinTitle:"Lấp đủ lớp rồi!",
     blocksWinBody:(layers, sc, secs) => "Bạn đã lấp <b>" + layers + " lớp</b> trong " + secs + " giây.<br>Tổng điểm: <b>" + sc + "</b>",
     blocksLoseTitle:"Chồng khối chạm vạch đỏ!",
-    blocksLoseBody:"Khối đã chồng cao vượt vạch đỏ trên miệng hố. Xếp khéo hơn ở ván sau nhé!",
+    blocksLoseBody:"Khối đã chồng cao tới vạch đỏ trên thanh chiều cao. Xếp khéo hơn ở ván sau nhé!",
     blocksAgain:"🔄 Chơi lại Xếp Khối",
     winGreet: n => "Chúc mừng " + n + "! Bạn xếp đúng từ rồi!",
     nextLevel:"➡️ Màn tiếp theo", seeSummary:"🏆 Xem tổng kết",
@@ -626,12 +640,12 @@ const STR = {
       '👆 <b>Drag</b> to slide the block across the pit (or use the ◀ ▶ ▲ ▼ buttons), <b>tap the block</b> to <b>rotate it 90°</b>, and the <b>⬇ Drop</b> button sends it straight down.<br>' +
       '🎯 The pit floor is pre-built with a few <b>angular gaps</b> — find the right block to fit each gap. Fill a <b>full horizontal layer</b> and it bursts away for points!<br>' +
       '🌀 Drag the <b>falling piece</b> to slide it; drag <b>anywhere else</b> to orbit the camera 360° and look down into the pit — peek at gaps hiding behind the stack. Pinch to zoom.<br>' +
-      '🔴 If the stack grows <b>past the red line</b> at the pit rim, you <b>lose</b>. Complete the level\'s layer target to win: a lower stack + beating par time earns more stars!</p>';
+      '🔴 If the stack grows <b>up to the red line</b> on the <b>height gauge</b> at the left edge of the screen, you <b>lose</b>. Complete the level\'s layer target to win: a lower stack + beating par time earns more stars!</p>';
     },
     blocksWinTitle:"Layer target reached!",
     blocksWinBody:(layers, sc, secs) => "You completed <b>" + layers + " layers</b> in " + secs + " seconds.<br>Total score: <b>" + sc + "</b>",
     blocksLoseTitle:"The stack hit the red line!",
-    blocksLoseBody:"The blocks piled up past the red line at the pit rim. Stack smarter next round!",
+    blocksLoseBody:"The blocks piled up to the red line on the height gauge. Stack smarter next round!",
     blocksAgain:"🔄 Play Block Stack again",
     winGreet: n => "Well done, " + n + "! You built the word!",
     nextLevel:"➡️ Next level", seeSummary:"🏆 See results",
@@ -703,6 +717,7 @@ function beep(freq, dur=0.12, type="sine"){
 }
 function speak(text, force){
   if(!voiceOn && !force) return; // công tắc "Giọng cà khịa" trong Cài đặt
+  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", lang === "en" ? 0.95 : 0.85); return; } // trong app: đi thẳng plugin native, bỏ qua speechSynthesis của WebView (OTA 1.0.6)
   try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = lang === "en" ? 0.95 : 0.85;
@@ -1506,6 +1521,7 @@ const banterLast = {};
 let lastBanterEvent = "";
 function speakBanter(text){
   if(!voiceOn) return; // công tắc "Giọng cà khịa" trong Cài đặt (chữ vẫn hiện trên toast)
+  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", 1.03); return; } // trong app: đi thẳng plugin native (OTA 1.0.6)
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -1982,8 +1998,14 @@ function resumeGame(){
   monsters.forEach(m => { m.leaveAt += delta; if(m.pauseUntil) m.pauseUntil += delta; m.retargetAt += delta; if(m.noTargetSince) m.noTargetSince += delta; if(m.gnawStart) m.gnawStart += delta; if(m.gnawUntil) m.gnawUntil += delta; });
   if(levelRunning) startTimers();
 }
+function renderDiag(){
+  const el = $("setDiagLine"); if(!el) return;
+  const d = window.__ttsDiag || {};
+  el.textContent = "Chẩn đoán giọng: cầu=" + (d.method || "chưa chạy") + " · đã cài=" + (d.installed ? "có" : "không") + " · công tắc=" + (voiceOn ? "Bật" : "TẮT") + " · đã gửi đọc=" + (d.speakCalls || 0) + " câu" + (d.lastError ? " · lỗi: " + d.lastError : "");
+}
 function openSettings(){
   refreshSettingsControls();
+  renderDiag();
   renderAchievements();
   $("setOverlay").style.display = "flex";
   setPausedByMe = !paused;
@@ -3059,7 +3081,7 @@ $("setTestVoiceBtn").onclick = () => {
   const btn = $("setTestVoiceBtn"); const orig = btn.textContent;
   const line = lang === 'en' ? 'Hello! I am your game companion.' : 'Xin chào! Mình là bạn đồng hành trong game đây.';
   btn.textContent = '🔊 Đang đọc thử…';
-  const done = (txt) => { btn.textContent = txt; setTimeout(() => { btn.textContent = orig; }, 6000); };
+  const done = (txt) => { btn.textContent = txt; renderDiag(); setTimeout(() => { btn.textContent = orig; }, 6000); };
   if(window.__xcSpeakTest){
     window.__xcSpeakTest(line).then(r => done(r.ok ? '✅ Đọc xong — bạn có nghe thấy không?' : ('⚠️ Lỗi giọng đọc: ' + (r.err || 'không rõ'))));
   } else { speak(line, true); done('✅ Đã phát lệnh đọc'); }
@@ -3461,6 +3483,7 @@ const BDEF = [
 let blocksRunning = false, blocksCard = 'start';
 let blv = 0, bScore = 0, bLayers = 0, bElapsed = 0, lastParShown = -1, lastDangerAt = 0;
 let pitGroup = null, pitWalls = null, pitSettled = null;
+let dangerRingMat = null; // đường viền đỏ bẹp trên mặt đất quanh sân khối (OTA 1.0.6, thay khung lồng)
 let occ = null, meshGrid = null; // occ[x][y][z] = loại khối | 'PF' (xây sẵn) | null
 let curPiece = null, ghostGroup = null, spawnTimer = 0;
 let seedQueue = [], pieceBag = [];
@@ -3475,11 +3498,11 @@ function fitDist2(){
   const tanH = tanV * a;
   // pitch trung/cao: các góc khung vạch đỏ ở phía GẦN camera nên bị phóng to theo phối cảnh —
   // phải nới bề ngang thêm theo pitch (hạng tử cuối), nếu không góc trên lọt khỏi vùng an toàn.
-  const halfW = 5.85 + Math.max(0, 0.62 - orbitPitch) * 1.2 + Math.max(0, orbitPitch - 0.7) * 1.6;
+  const halfW = 5.5 + Math.max(0, 0.62 - orbitPitch) * 0.9 + Math.max(0, orbitPitch - 0.7) * 1.2;
   const distH = halfW / tanH;
   const vertHalf = 3.9 * Math.cos(orbitPitch) + 5.0 * Math.sin(orbitPitch) + 1.0;
   const distV = vertHalf / tanV;
-  return THREE.MathUtils.clamp(Math.max(distH, distV), 13, 34);
+  return THREE.MathUtils.clamp(Math.max(distH, distV), 12.5, 32);
 }
 function buildPitOnce(){
   if(pitGroup) return;
@@ -3489,36 +3512,31 @@ function buildPitOnce(){
     const m = new THREE.Mesh(boxGeo, grassBoxMats);
     m.position.set(gx - 2.5, -0.5, gz - 2.5); m.receiveShadow = true; pitGroup.add(m);
   }
-  [[-1.5, 2.2, MAT.dirt], [-2.5, 1.5, MAT.rock]].forEach(L => {
+  // mặt sân RỘNG mở như mặt đảo trò xếp chữ (10×10): 6×6 ô giữa là vùng chơi, vành ngoài là sân trống thoáng
+  for(let gx = -2; gx < 8; gx++) for(let gz = -2; gz < 8; gz++){
+    if(gx >= 0 && gx < 6 && gz >= 0 && gz < 6) continue;
+    const m = new THREE.Mesh(boxGeo, grassBoxMats);
+    m.position.set(gx - 2.5, -0.5, gz - 2.5); m.receiveShadow = true; pitGroup.add(m);
+  }
+  [[-1.5, 5, MAT.dirt], [-2.5, 3.5, MAT.rock]].forEach(L => {
     const n = Math.round(L[1] * 2);
     for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){
       const m = new THREE.Mesh(boxGeo, L[2]);
       m.position.set((i - (n - 1) / 2), L[0], (j - (n - 1) / 2)); m.receiveShadow = true; pitGroup.add(m);
     }
   });
-  pitWalls = new THREE.Group();
-  const wallMat = MAT.stone;
-  [[0, 0.55, -3.3, 7.2, 1.1, 0.6], [0, 0.55, 3.3, 7.2, 1.1, 0.6],
-   [-3.3, 0.55, 0, 0.6, 1.1, 7.2], [3.3, 0.55, 0, 0.6, 1.1, 7.2]].forEach(p => {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(p[3], p[4], p[5]), wallMat);
-    w.position.set(p[0], p[1], p[2]); w.castShadow = true; w.receiveShadow = true; pitWalls.add(w);
+  // KHÔNG còn khung lồng (bản cũ: 4 tường đá + 4 cột góc cao + khung đỏ phát sáng trên miệng hố —
+  // thầy chê "khung lồng nhìn khó chịu", OTA 1.0.6): sân mở phẳng, chỉ còn ĐƯỜNG VIỀN ĐỎ nằm bẹp
+  // trên mặt đất quanh 6×6 ô chơi; giới hạn chiều cao xem ở THANH CHIỀU CAO mép trái màn hình.
+  dangerRingMat = new THREE.MeshStandardMaterial({ color: 0x7a1010, emissive: 0xff2222, emissiveIntensity: 0.35, roughness: 0.5 });
+  [[0, -3.42, 7.3, 0.22], [0, 3.42, 7.3, 0.22]].forEach(p => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(p[2], 0.07, p[3]), dangerRingMat);
+    bar.position.set(p[0], 0.035, p[1]); pitGroup.add(bar);
   });
-  // 4 cột góc vươn tới vạch đỏ + khung vạch đỏ phát sáng ở miệng hố (hàng DANGER_Y)
-  [[-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3]].forEach(p => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, DANGER_Y, 0.34), MAT.rock);
-    post.position.set(p[0], DANGER_Y / 2, p[1]); pitWalls.add(post);
+  [[-3.42, 0], [3.42, 0]].forEach(p => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 7.3), dangerRingMat);
+    bar.position.set(p[0], 0.035, p[1]); pitGroup.add(bar);
   });
-  const dangerMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2222, emissiveIntensity: 1.7, roughness: 0.4 });
-  [[0, -3.3, 7.2, 0.14], [0, 3.3, 7.2, 0.14]].forEach(p => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(p[2], 0.14, p[3]), dangerMat);
-    bar.position.set(p[0], DANGER_Y + 0.05, p[1]); pitWalls.add(bar);
-  });
-  [[-3.3, 0], [3.3, 0]].forEach(p => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 7.2), dangerMat);
-    bar.position.set(p[0], DANGER_Y + 0.05, p[1]); pitWalls.add(bar);
-  });
-  pitWalls.traverse(o => { o.userData.pitWall = true; });
-  pitGroup.add(pitWalls);
   pitSettled = new THREE.Group(); pitGroup.add(pitSettled);
   ghostGroup = new THREE.Group(); pitGroup.add(ghostGroup);
   pitGroup.visible = false;
@@ -3765,8 +3783,18 @@ function updateBlocks2(dt, now){
   if(curPiece.h <= land){ curPiece.h = land; layoutPiece(); settlePiece(); return; }
   layoutPiece();
 }
+let lastGaugePeak = -1;
+function updateHeightGauge(pk){
+  if(pk === lastGaugePeak) return; lastGaugePeak = pk;
+  const f = $("heightFill"); if(!f) return;
+  f.style.height = Math.min(100, Math.round(pk / DANGER_Y * 100)) + "%";
+  f.style.background = pk >= DANGER_Y - 2 ? "#ef4444" : (pk >= DANGER_Y - 4 ? "#f59e0b" : "#22c55e");
+}
 function renderBlocksHUD(){
   const D = BDEF[blv];
+  const pkH = peakHeight();
+  if(dangerRingMat) dangerRingMat.emissiveIntensity = pkH >= DANGER_Y - 2 ? 1.7 : 0.35;
+  updateHeightGauge(pkH);
   $("timer").textContent = Math.max(0, D.par - Math.floor(bElapsed));
   $("timer").classList.toggle("low", (D.par - Math.floor(bElapsed)) <= 10);
   $("hearts").textContent = "🧱 " + bLayers + "/" + D.target;
@@ -3883,6 +3911,7 @@ function enterBlocks(){
   $("speakBtn").style.display = 'none';
   document.querySelector('#botbar .tools').style.display = 'none';
   $("blocksBar").style.display = 'flex';
+  $("heightGauge").style.display = 'block';
   frameCamera();
   showBlocksStart();
 }
@@ -3895,6 +3924,7 @@ function enterLetters(){
   $("speakBtn").style.display = '';
   document.querySelector('#botbar .tools').style.display = '';
   $("blocksBar").style.display = 'none';
+  $("heightGauge").style.display = 'none';
   frameCamera();
   startRun(); // về trò 1: lượt mới + thẻ đầu (có thẻ chọn trò)
 }
@@ -3910,7 +3940,6 @@ function blocksPick(cx, cy){
   raycaster.setFromCamera(pointerV, camera);
   const arr = [];
   if(curPiece) arr.push(curPiece.group);
-  if(pitWalls) arr.push(pitWalls);
   const hits = raycaster.intersectObjects(arr, true);
   if(!hits.length) return null;
   const o = hits[0].object;
@@ -4100,7 +4129,7 @@ window.__game2 = {
     const v = new THREE.Vector3(); const pts = {};
     const toPx = () => ({ x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight) });
     [[-3.3,0,-3.3],[3.3,0,-3.3],[-3.3,0,3.3],[3.3,0,3.3]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['pit'+i] = toPx(); });
-    [[-3.3,DANGER_Y,-3.3],[3.3,DANGER_Y,-3.3],[-3.3,DANGER_Y,3.3],[3.3,DANGER_Y,3.3]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['top'+i] = toPx(); });
+    [[-3,0.2,-3],[3,0.2,-3],[-3,0.2,3],[3,0.2,3]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['top'+i] = toPx(); });
     v.set(0, SPAWN_H + 1, 0).project(camera); pts['spawn'] = toPx();
     if(curPiece){ v.set(curPiece.px - 2.5 + 1, curPiece.h + 0.5, curPiece.pz - 2.5 + 1).project(camera); pts['piece'] = toPx(); }
     return pts;
