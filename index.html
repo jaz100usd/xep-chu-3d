@@ -102,55 +102,94 @@
   .card .modepick button.active{background:#ffd93d;color:#4a2c00}
 </style>
 <script>
-/* CẦU GIỌNG ĐỌC TRONG APP ANDROID — Xếp Chữ 3D (thêm ở OTA 1.0.3, sửa lỗi "không có giọng đọc")
-   Vấn đề: Android WebView có speechSynthesis nhưng getVoices() trả mảng rỗng và speak() là
-   no-op im lặng → trong app không có tiếng, dù plugin @capacitor-community/text-to-speech
-   ĐÃ có sẵn trong vỏ app. Cầu này CHỈ cài khi chạy native (Capacitor): thay speechSynthesis
-   bằng bản đi qua plugin native (đúng mẫu Tập Viết 123). Trên trình duyệt web: giữ nguyên gốc. */
+/* CẦU GIỌNG ĐỌC TRONG APP ANDROID — Xếp Chữ 3D (bản 2, OTA 1.0.4)
+   Bệnh: Android WebView có speechSynthesis nhưng getVoices() rỗng và speak() là no-op im lặng
+   → trong app không có tiếng, dù plugin @capacitor-community/text-to-speech ĐÃ có sẵn trong vỏ.
+   Bản 1 (OTA 1.0.3) thay window.speechSynthesis bằng defineProperty — trên máy thật vẫn câm,
+   nghi do WebView không cho thay thuộc tính này. Bản 2: thử defineProperty trước, kiểm chứng
+   không ăn thì VÁ THẲNG các hàm speak/cancel/getVoices trên chính đối tượng speechSynthesis
+   sẵn có. Kèm chẩn đoán window.__ttsDiag + nút "Thử giọng đọc" trong Cài đặt (__xcSpeakTest)
+   để lỗi plugin hiện RA MẶT thay vì im lặng. Trên trình duyệt web: giữ nguyên gốc. */
 (function(){
+  var diag = { installed: false, method: 'none', voices: 0, lastError: '' };
+  try { window.__ttsDiag = diag; } catch(e){}
   function plug(){ try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null; } catch(e){ return null; } }
   var isNative = false;
   try { isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); } catch(e){}
-  if(!isNative || !plug()) return;
+  if(!isNative || !plug()){ diag.method = 'web'; return; }
   var P = plug();
   function fakeVoices(){
     return [ { name:'Tiếng Việt (giọng máy)', lang:'vi-VN', voiceURI:'xc3d-fake-vi', localService:true, default:false, __idx:-1 },
              { name:'English (device voice)', lang:'en-US', voiceURI:'xc3d-fake-en', localService:true, default:false, __idx:-1 } ];
   }
-  var voices = fakeVoices(); // __idx = chỉ số giọng trong danh sách native của plugin; -1 = giọng ảo
-  var shim = {
-    getVoices: function(){ return voices.slice(); },
-    speak: function(u){
-      try {
-        var opts = { text: (u && u.text) || '', lang: (u && u.lang) || 'vi-VN',
-          rate: (u && u.rate) || 1.0, pitch: (u && u.pitch) || 1.0, volume: 1.0 };
-        if(u && u.voice && typeof u.voice.__idx === 'number' && u.voice.__idx >= 0) opts.voice = u.voice.__idx;
-        if(opts.voice === undefined){ // trang không gán được voice (WebView từ chối kiểu): tự chọn giọng native khớp ngôn ngữ
-          var want = (opts.lang || '').toLowerCase().slice(0, 2);
-          for(var i = 0; i < voices.length; i++){ if(voices[i].__idx >= 0 && (voices[i].lang || '').toLowerCase().indexOf(want) === 0){ opts.voice = voices[i].__idx; break; } }
-        }
-        var r = P.speak(opts); if(r && r.catch) r.catch(function(){});
-      } catch(e){}
-    },
-    cancel: function(){ try { var r = P.stop(); if(r && r.catch) r.catch(function(){}); } catch(e){} },
-    pause: function(){}, resume: function(){},
-    speaking: false, pending: false, paused: false,
-    onvoiceschanged: null,
-    addEventListener: function(){}, removeEventListener: function(){},
-    dispatchEvent: function(){ return true; }
-  };
+  var voices = fakeVoices();
+  diag.voices = voices.length;
+  function pickIdx(lng){
+    var want = (lng || '').toLowerCase().slice(0, 2);
+    if(!want) return -1;
+    for(var i = 0; i < voices.length; i++){ if(voices[i].__idx >= 0 && (voices[i].lang || '').toLowerCase().indexOf(want) === 0) return voices[i].__idx; }
+    return -1;
+  }
+  function pluginSpeak(opts){
+    return P.speak(opts).catch(function(err){
+      diag.lastError = 'speak(' + (opts.lang || '') + '): ' + ((err && err.message) || err || 'unknown');
+      var retry = { text: opts.text, rate: opts.rate, pitch: opts.pitch, volume: 1.0 };
+      return P.speak(retry).catch(function(err2){
+        diag.lastError = 'speak(default): ' + ((err2 && err2.message) || err2 || 'unknown');
+        throw err2;
+      });
+    });
+  }
+  function shimSpeak(u){
+    try {
+      var opts = { text: (u && u.text) || '', lang: (u && u.lang) || 'vi-VN',
+        rate: (u && u.rate) || 1.0, pitch: (u && u.pitch) || 1.0, volume: 1.0 };
+      if(u && u.voice && typeof u.voice.__idx === 'number' && u.voice.__idx >= 0) opts.voice = u.voice.__idx;
+      if(opts.voice === undefined){ var ix = pickIdx(opts.lang); if(ix >= 0) opts.voice = ix; }
+      pluginSpeak(opts).catch(function(){});
+    } catch(e){ diag.lastError = 'shimSpeak: ' + ((e && e.message) || e); }
+  }
+  function shimCancel(){ try { var r = P.stop(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
+  function shimGetVoices(){ return voices.slice(); }
   try {
     P.getSupportedVoices().then(function(res){
       var nv = (res && res.voices) || [];
       if(nv.length){
         voices = nv.map(function(v, i){ return { name: v.name || ('Voice ' + i), lang: v.lang || '', voiceURI: v.voiceURI || v.name || ('v' + i), localService: !!v.localService, default: !!v.default, __idx: i }; });
         if(!voices.some(function(v){ return /^vi([-_]|$)/i.test(v.lang || ''); })) voices.push(fakeVoices()[0]);
+        diag.voices = voices.length;
       }
-      if(typeof shim.onvoiceschanged === 'function'){ try { shim.onvoiceschanged(); } catch(e){} }
-    }).catch(function(){});
+    }).catch(function(err){ diag.lastError = 'getSupportedVoices: ' + ((err && err.message) || err || 'unknown'); });
   } catch(e){}
-  try { Object.defineProperty(window, 'speechSynthesis', { value: shim, configurable: true, writable: true }); }
-  catch(e){ try { window.speechSynthesis = shim; } catch(e2){} }
+  var shimObj = { getVoices: shimGetVoices, speak: shimSpeak, cancel: shimCancel,
+    pause: function(){}, resume: function(){}, speaking: false, pending: false, paused: false,
+    onvoiceschanged: null, addEventListener: function(){}, removeEventListener: function(){}, dispatchEvent: function(){ return true; } };
+  var installed = false;
+  try {
+    Object.defineProperty(window, 'speechSynthesis', { value: shimObj, configurable: true, writable: true });
+    installed = (window.speechSynthesis === shimObj);
+    if(installed) diag.method = 'defineProperty';
+  } catch(e){}
+  if(!installed){
+    try { window.speechSynthesis = shimObj; installed = (window.speechSynthesis === shimObj); if(installed) diag.method = 'assign'; } catch(e){}
+  }
+  if(!installed){
+    try {
+      var ss = window.speechSynthesis;
+      ss.speak = shimSpeak; ss.cancel = shimCancel; ss.getVoices = shimGetVoices;
+      installed = (ss.speak === shimSpeak);
+      if(installed) diag.method = 'patched';
+    } catch(e){ diag.lastError = 'install: ' + ((e && e.message) || e); }
+  }
+  diag.installed = installed;
+  try {
+    window.__xcSpeakTest = function(text){
+      var opts = { text: text || 'Xin chào!', lang: 'vi-VN', rate: 1.0, pitch: 1.0, volume: 1.0 };
+      var ix = pickIdx('vi-VN'); if(ix >= 0) opts.voice = ix;
+      return pluginSpeak(opts).then(function(){ return { ok: true, method: diag.method }; },
+        function(err){ return { ok: false, err: diag.lastError || ((err && err.message) || 'unknown'), method: diag.method }; });
+    };
+  } catch(e){}
 })();
 </script>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
@@ -241,6 +280,7 @@
       <button class="settoggle" id="setMusicBtn" type="button">Bật</button></div>
     <div class="setrow"><label id="setVoiceLabel">Giọng cà khịa</label>
       <button class="settoggle" id="setVoiceBtn" type="button">Bật</button></div>
+    <button class="setwide" id="setTestVoiceBtn" type="button">🔊 Thử giọng đọc</button>
     <div class="setrow"><label id="setAgeLabel">Độ tuổi</label>
       <span class="langseg" id="setAgeSeg"><button data-a="kid" type="button">&lt;18</button><button data-a="adult" type="button">18+</button></span></div>
     <button class="setwide" id="setHowBtn" type="button">📖 Xem lại hướng dẫn</button>
@@ -411,7 +451,7 @@ const STR = {
     nameLabel:"Tên người chơi", namePh:"Nhập tên của bạn…",
     langLabel:"Ngôn ngữ", musicLabel:"Nhạc nền", voiceLabel:"Giọng cà khịa (đọc thoại)", ageLabel:"Độ tuổi",
     on:"Bật", off:"Tắt",
-    howto:"📖 Xem lại hướng dẫn", exitLevel:"🚪 Thoát màn (về màn hình đầu)", close:"Đóng",
+    howto:"📖 Xem lại hướng dẫn", testVoice:"🔊 Thử giọng đọc", exitLevel:"🚪 Thoát màn (về màn hình đầu)", close:"Đóng",
     exitBtnLabel:"Thoát màn", gearLabel:"Cài đặt", pauseBtnLabel:"Tạm dừng", giftBtnLabel:"Quà",
     pauseTitle:"⏸ Tạm dừng", resume:"▶️ Chơi tiếp",
     exitTitle:"🚪 Thoát màn này?", exitBody:"Ván này sẽ dừng tại đây và không tính là thua. Bạn sẽ quay về màn hình đầu.", exitStay:"Ở lại chơi tiếp", exitGo:"🚪 Thoát về màn hình đầu",
@@ -534,7 +574,7 @@ const STR = {
     nameLabel:"Player name", namePh:"Type your name…",
     langLabel:"Language", musicLabel:"Background music", voiceLabel:"Banter voice (reads lines aloud)", ageLabel:"Age group",
     on:"On", off:"Off",
-    howto:"📖 How to play", exitLevel:"🚪 Exit level (back to start)", close:"Close",
+    howto:"📖 How to play", testVoice:"🔊 Test voice", exitLevel:"🚪 Exit level (back to start)", close:"Close",
     exitBtnLabel:"Exit level", gearLabel:"Settings", pauseBtnLabel:"Pause", giftBtnLabel:"Gift",
     pauseTitle:"⏸ Paused", resume:"▶️ Resume",
     exitTitle:"🚪 Exit this level?", exitBody:"This round stops here and does NOT count as a loss. You will return to the start screen.", exitStay:"Keep playing", exitGo:"🚪 Exit to start screen",
@@ -1672,6 +1712,7 @@ function applyStatic(){
   $("setVoiceLabel").textContent = S.voiceLabel;
   $("setAgeLabel").textContent = S.ageLabel;
   $("setHowBtn").textContent = S.howto;
+  $("setTestVoiceBtn").textContent = S.testVoice;
   $("setExitBtn").textContent = S.exitLevel;
   $("setCloseBtn").textContent = S.close;
   $("gearBtn").title = S.settings;
@@ -3006,6 +3047,15 @@ $("setVoiceBtn").onclick = () => {
   else { voiceOn = true; if(mutedAt && performance.now() - mutedAt >= 1500) honFlag = 'unmute'; }
   try{ localStorage.setItem("xc3d_voice", voiceOn ? "1" : "0"); }catch(e){}
   refreshSettingsControls();
+};
+$("setTestVoiceBtn").onclick = () => {
+  const btn = $("setTestVoiceBtn"); const orig = btn.textContent;
+  const line = lang === 'en' ? 'Hello! I am your game companion.' : 'Xin chào! Mình là bạn đồng hành trong game đây.';
+  btn.textContent = '🔊 Đang đọc thử…';
+  const done = (txt) => { btn.textContent = txt; setTimeout(() => { btn.textContent = orig; }, 6000); };
+  if(window.__xcSpeakTest){
+    window.__xcSpeakTest(line).then(r => done(r.ok ? '✅ Đọc xong — bạn có nghe thấy không?' : ('⚠️ Lỗi giọng đọc: ' + (r.err || 'không rõ'))));
+  } else { speak(line, true); done('✅ Đã phát lệnh đọc'); }
 };
 document.querySelectorAll('#setLangSeg button').forEach(b => { b.onclick = () => {
   const l = b.dataset.l;
