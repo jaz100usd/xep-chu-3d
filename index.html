@@ -101,6 +101,58 @@
   .card .modepick button{flex:1;margin-top:0;font-size:15px;padding:12px 6px}
   .card .modepick button.active{background:#ffd93d;color:#4a2c00}
 </style>
+<script>
+/* CẦU GIỌNG ĐỌC TRONG APP ANDROID — Xếp Chữ 3D (thêm ở OTA 1.0.3, sửa lỗi "không có giọng đọc")
+   Vấn đề: Android WebView có speechSynthesis nhưng getVoices() trả mảng rỗng và speak() là
+   no-op im lặng → trong app không có tiếng, dù plugin @capacitor-community/text-to-speech
+   ĐÃ có sẵn trong vỏ app. Cầu này CHỈ cài khi chạy native (Capacitor): thay speechSynthesis
+   bằng bản đi qua plugin native (đúng mẫu Tập Viết 123). Trên trình duyệt web: giữ nguyên gốc. */
+(function(){
+  function plug(){ try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null; } catch(e){ return null; } }
+  var isNative = false;
+  try { isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); } catch(e){}
+  if(!isNative || !plug()) return;
+  var P = plug();
+  function fakeVoices(){
+    return [ { name:'Tiếng Việt (giọng máy)', lang:'vi-VN', voiceURI:'xc3d-fake-vi', localService:true, default:false, __idx:-1 },
+             { name:'English (device voice)', lang:'en-US', voiceURI:'xc3d-fake-en', localService:true, default:false, __idx:-1 } ];
+  }
+  var voices = fakeVoices(); // __idx = chỉ số giọng trong danh sách native của plugin; -1 = giọng ảo
+  var shim = {
+    getVoices: function(){ return voices.slice(); },
+    speak: function(u){
+      try {
+        var opts = { text: (u && u.text) || '', lang: (u && u.lang) || 'vi-VN',
+          rate: (u && u.rate) || 1.0, pitch: (u && u.pitch) || 1.0, volume: 1.0 };
+        if(u && u.voice && typeof u.voice.__idx === 'number' && u.voice.__idx >= 0) opts.voice = u.voice.__idx;
+        if(opts.voice === undefined){ // trang không gán được voice (WebView từ chối kiểu): tự chọn giọng native khớp ngôn ngữ
+          var want = (opts.lang || '').toLowerCase().slice(0, 2);
+          for(var i = 0; i < voices.length; i++){ if(voices[i].__idx >= 0 && (voices[i].lang || '').toLowerCase().indexOf(want) === 0){ opts.voice = voices[i].__idx; break; } }
+        }
+        var r = P.speak(opts); if(r && r.catch) r.catch(function(){});
+      } catch(e){}
+    },
+    cancel: function(){ try { var r = P.stop(); if(r && r.catch) r.catch(function(){}); } catch(e){} },
+    pause: function(){}, resume: function(){},
+    speaking: false, pending: false, paused: false,
+    onvoiceschanged: null,
+    addEventListener: function(){}, removeEventListener: function(){},
+    dispatchEvent: function(){ return true; }
+  };
+  try {
+    P.getSupportedVoices().then(function(res){
+      var nv = (res && res.voices) || [];
+      if(nv.length){
+        voices = nv.map(function(v, i){ return { name: v.name || ('Voice ' + i), lang: v.lang || '', voiceURI: v.voiceURI || v.name || ('v' + i), localService: !!v.localService, default: !!v.default, __idx: i }; });
+        if(!voices.some(function(v){ return /^vi([-_]|$)/i.test(v.lang || ''); })) voices.push(fakeVoices()[0]);
+      }
+      if(typeof shim.onvoiceschanged === 'function'){ try { shim.onvoiceschanged(); } catch(e){} }
+    }).catch(function(){});
+  } catch(e){}
+  try { Object.defineProperty(window, 'speechSynthesis', { value: shim, configurable: true, writable: true }); }
+  catch(e){ try { window.speechSynthesis = shim; } catch(e2){} }
+})();
+</script>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
 </head>
 <body>
@@ -403,7 +455,7 @@ const STR = {
       '<p>🧱 Các <b>khối góc cạnh</b> (L, T, S, Z, O, I, góc nhỏ, dấu cộng) <b>rơi từ từ</b> từ trên xuống hố xếp.<br>' +
       '👆 <b>Kéo</b> để trượt khối trên mặt hố (hoặc dùng nút ◀ ▶ ▲ ▼), <b>chạm vào khối</b> để <b>xoay 90°</b>, nút <b>⬇ Thả</b> cho rơi thẳng xuống ngay.<br>' +
       '🎯 Đáy hố đã xây sẵn, chỉ <b>thiếu vài góc</b> — tìm đúng khối lấp vào chỗ thiếu. Lấp <b>đủ một lớp ngang</b> là lớp đó nổ tung, ghi điểm!<br>' +
-      '🌀 Kéo vào <b>tường hố</b> để xoay camera 360°, chụm 2 ngón để zoom — ngó các góc khuất sau chồng khối.<br>' +
+      '🌀 Kéo vào <b>khối đang rơi</b> để trượt khối; kéo vào <b>bất cứ chỗ nào khác</b> để xoay camera 360° và nhìn từ trên xuống — ngó các góc khuất sau chồng khối. Chụm 2 ngón để zoom.<br>' +
       '🔴 Chồng khối <b>vượt vạch đỏ</b> trên miệng hố là <b>thua</b>. Lấp đủ số lớp của màn là thắng: chồng càng thấp + về đích trước giờ chuẩn thì càng nhiều sao!</p>';
     },
     blocksWinTitle:"Lấp đủ lớp rồi!",
@@ -526,7 +578,7 @@ const STR = {
       '<p>🧱 <b>Cornered blocks</b> (L, T, S, Z, O, I, small corner, plus) <b>fall slowly</b> into the stacking pit.<br>' +
       '👆 <b>Drag</b> to slide the block across the pit (or use the ◀ ▶ ▲ ▼ buttons), <b>tap the block</b> to <b>rotate it 90°</b>, and the <b>⬇ Drop</b> button sends it straight down.<br>' +
       '🎯 The pit floor is pre-built with a few <b>angular gaps</b> — find the right block to fit each gap. Fill a <b>full horizontal layer</b> and it bursts away for points!<br>' +
-      '🌀 Drag on the <b>pit walls</b> to orbit the camera 360°, pinch to zoom — peek at gaps hiding behind the stack.<br>' +
+      '🌀 Drag the <b>falling piece</b> to slide it; drag <b>anywhere else</b> to orbit the camera 360° and look down into the pit — peek at gaps hiding behind the stack. Pinch to zoom.<br>' +
       '🔴 If the stack grows <b>past the red line</b> at the pit rim, you <b>lose</b>. Complete the level\'s layer target to win: a lower stack + beating par time earns more stars!</p>';
     },
     blocksWinTitle:"Layer target reached!",
@@ -584,6 +636,7 @@ let warnedTypes = new Set(), pendingRotateToast = false;
 let orbitAngle = 0, orbitVel = 0, orbitDragging = false;
 let orbitPitch = 0.6, pitchTouched = false; // pitch = góc nâng camera (rad), kẹp 12°–72°
 const PITCH_MIN = 12 * Math.PI / 180, PITCH_MAX = 72 * Math.PI / 180;
+const BLOCKS_PITCH_MAX = 82 * Math.PI / 180; // trò 2: cho nhìn gần như từ trên xuống vào hố
 let zoomFactor = 1; // nhân với khoảng cách khung hình; kẹp 0,55×–1,7×
 const ZOOM_MIN = 0.55, ZOOM_MAX = 1.7;
 let ovState = { kind:"help", first:true };
@@ -607,7 +660,7 @@ function speak(text, force){
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = lang === "en" ? 0.95 : 0.85;
     const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf(lang) === 0);
-    if(v) u.voice = v;
+    try { if(v) u.voice = v; } catch(e){} // gán giọng của cầu native có thể bị WebView từ chối kiểu — bỏ qua, cầu tự chọn giọng theo lang
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -1411,7 +1464,7 @@ function speakBanter(text){
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = 1.03;
     const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf(lang) === 0);
-    if(v) u.voice = v; // không có giọng đúng ngôn ngữ: vẫn đọc bằng giọng mặc định, chữ vẫn hiện
+    try { if(v) u.voice = v; } catch(e){} // như trên: gán có thể bị từ chối kiểu — cầu tự chọn giọng theo lang
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -3320,7 +3373,9 @@ window.addEventListener('resize', () => {
    lấp đủ 1 lớp ngang (36 ô) = lớp nổ tung + điểm; chồng vượt vạch đỏ (hàng 7) = thua.
    Đáy mỗi màn được XÂY SẴN, chừa sẵn vài GÓC THIẾU đúng hình các khối đầu tiên (hàng đợi
    được gieo sẵn theo các góc thiếu, từ dưới lên) để người chơi săn góc ngay từ đầu.
-   ĐIỀU KHIỂN (tay luôn bận): kéo 1 ngón ở bất cứ đâu KHÔNG phải tường hố = TRƯỢT khối
+   ĐIỀU KHIỂN (tay luôn bận): kéo bắt đầu TRÊN KHỐI ĐANG RƠI = TRƯỢT khối; kéo ở
+   bất cứ chỗ nào khác = XOAY CAMERA 360° + nghiêng tới 82° (sửa 02/12 theo phản hồi
+   người chơi: bản cũ chỉ kéo trúng tường hố mới xoay — thực tế không xoay nổi). Kéo 1 ngón ở bất cứ đâu KHÔNG phải tường hố = TRƯỢT khối
    theo trục lưới (ánh xạ theo hướng camera, bắt lưới 44px/bước); kéo bắt đầu trên
    TƯỜNG/KHUNG hố = XOAY CAMERA (cùng bộ orbit/pitch như trò 1); chụm 2 ngón = zoom;
    CHẠM (không kéo) vào khối đang rơi = XOAY 90°; thêm hàng nút ≥56px ◀ ▶ ▲ ▼ ⟳ ⬇. */
@@ -3808,7 +3863,12 @@ function blocksPick(cx, cy){
 }
 function blocksPointerDown(ev){
   const hit = blocksPick(ev.clientX, ev.clientY);
-  bDrag = { mode: (hit && hit.type === 'wall') ? 'orbit' : 'move',
+  /* Sửa theo phản hồi người chơi (02/12): trước đây chỉ kéo trúng TƯỜNG HÓ mới xoay được
+     camera — tường thấp/hẹp nên thực tế không xoay nổi. Nay: kéo bắt đầu TRÊN KHỐI ĐANG
+     RƠI = trượt khối; kéo bắt đầu ở BẤT CỨ chỗ nào khác (nền hố, khối đã xếp, tường, trời)
+     = XOAY CAMERA 360° + nghiêng lên tới 82° nhìn xuống hố. Trượt khối vẫn còn nguyên qua
+     kéo-trực-tiếp-khối và hàng nút ◀ ▶ ▲ ▼. */
+  bDrag = { mode: (hit && hit.type === 'piece') ? 'move' : 'orbit',
     onPiece: !!(hit && hit.type === 'piece'),
     lastX: ev.clientX, lastY: ev.clientY, lastT: performance.now(), accR: 0, accF: 0, moved: 0 };
   if(bDrag.mode === 'orbit') orbitVel = 0;
@@ -3824,7 +3884,7 @@ function blocksPointerMove(ev){
       const now = performance.now();
       const dAng = -dx * 0.0062;
       orbitAngle += dAng;
-      orbitPitch = THREE.MathUtils.clamp(orbitPitch - dy * 0.005, PITCH_MIN, PITCH_MAX);
+      orbitPitch = THREE.MathUtils.clamp(orbitPitch - dy * 0.005, PITCH_MIN, BLOCKS_PITCH_MAX);
       pitchTouched = true;
       const dt = Math.max(now - bDrag.lastT, 1) / 1000;
       orbitVel = THREE.MathUtils.clamp(orbitVel * 0.65 + (dAng / dt) * 0.35, -6, 6);
