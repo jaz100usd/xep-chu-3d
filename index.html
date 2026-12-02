@@ -102,7 +102,7 @@
   .card .modepick button.active{background:#ffd93d;color:#4a2c00}
 </style>
 <script>
-/* CẦU GIỌNG ĐỌC TRONG APP ANDROID — Xếp Chữ 3D (bản 2, OTA 1.0.4)
+/* CẦU GIỌNG ĐỌC TRONG APP ANDROID — Xếp Chữ 3D (bản 3, OTA 1.0.5)
    Bệnh: Android WebView có speechSynthesis nhưng getVoices() rỗng và speak() là no-op im lặng
    → trong app không có tiếng, dù plugin @capacitor-community/text-to-speech ĐÃ có sẵn trong vỏ.
    Bản 1 (OTA 1.0.3) thay window.speechSynthesis bằng defineProperty — trên máy thật vẫn câm,
@@ -149,7 +149,14 @@
       pluginSpeak(opts).catch(function(){});
     } catch(e){ diag.lastError = 'shimSpeak: ' + ((e && e.message) || e); }
   }
-  function shimCancel(){ try { var r = P.stop(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
+  function shimCancel(){
+    /* Bản 3 (OTA 1.0.5): KHÔNG gọi P.stop() nữa. Bằng chứng trên máy thật: nút Thử giọng
+       (gọi thẳng plugin, không stop) ĐỌC ĐƯỢC, còn thoại trong game (luôn cancel trước khi
+       speak) thì câm → stop() của plugin làm hỏng lượt đọc ngay sau nó trên máy đó.
+       speak của plugin trên Android dùng QUEUE_FLUSH: mỗi câu mới tự thay câu đang đọc,
+       nên bỏ qua stop() không mất tác dụng "ngắt câu cũ". */
+    diag.lastCancel = 'noop';
+  }
   function shimGetVoices(){ return voices.slice(); }
   try {
     P.getSupportedVoices().then(function(res){
