@@ -211,6 +211,7 @@
   } catch(e){}
 })();
 </script>
+<script src="voice-data.js"></script>
 <script type="importmap"> { "imports": { "three": "./assets/three.module.js" } } </script>
 </head>
 <body>
@@ -715,9 +716,50 @@ function beep(freq, dur=0.12, type="sine"){
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
   }catch(e){}
 }
-function speak(text, force){
+let voiceAudio = null; // phát clip giọng thu sẵn kiểu Đảo Đèn Lồng (OTA 1.0.7): giọng thu sẵn là MẶC ĐỊNH, giọng máy chỉ dự phòng
+function playClip(key){
+  const src = (window.__xcAudio || {})[key];
+  if(!src) return false;
+  try{
+    if(!voiceAudio) voiceAudio = new Audio();
+    voiceAudio.onended = null; voiceAudio.src = src; voiceAudio.currentTime = 0;
+    const p = voiceAudio.play(); if(p && p.catch) p.catch(()=>{});
+    return true;
+  }catch(e){ return false; }
+}
+function playClipSeq(keys){
+  const have = (keys || []).filter(k => (window.__xcAudio || {})[k]);
+  if(!have.length) return false;
+  let qi = 0;
+  const next = () => {
+    if(qi >= have.length) return;
+    const src = (window.__xcAudio || {})[have[qi++]];
+    try{
+      if(!voiceAudio) voiceAudio = new Audio();
+      voiceAudio.onended = next; voiceAudio.src = src; voiceAudio.currentTime = 0;
+      const p = voiceAudio.play(); if(p && p.catch) p.catch(()=>{ next(); });
+    }catch(e){ next(); }
+  };
+  next(); return true;
+}
+function stopVoice(){ try{ if(voiceAudio) voiceAudio.pause(); }catch(e){} }
+function varClipKey(lng, v, val){
+  if(v === 'ch'){
+    const ch = String(val || '');
+    const mk = (window.__xcVoiceMarks || {})[ch];
+    if(mk) return lng + '-mark-' + mk;
+    return ch ? lng + '-letter-' + ch : null;
+  }
+  const n = parseInt(val, 10);
+  if(!isNaN(n) && n >= 1 && n <= 9) return lng + '-num-' + n;
+  return null;
+}
+function compKey(got){ return got ? (lang + '-' + got.pool + '-' + got.idx) : null; }
+function compVars(){ return { rounds: sess.rounds + 1, streak: Math.max(sess.winStreak, 1), name: playerName || '' }; }
+function speak(text, force, key){
   if(!voiceOn && !force) return; // công tắc "Giọng cà khịa" trong Cài đặt
-  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", lang === "en" ? 0.95 : 0.85); return; } // trong app: đi thẳng plugin native, bỏ qua speechSynthesis của WebView (OTA 1.0.6)
+  if(key && playClip(key)) return; // giọng thu sẵn trước
+  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", lang === "en" ? 0.95 : 0.85); return; } // giọng máy dự phòng
   try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = lang === "en" ? 0.95 : 0.85;
@@ -1519,15 +1561,26 @@ const BANTER = {
 };
 const banterLast = {};
 let lastBanterEvent = "";
-function speakBanter(text){
+function speakBanter(text, key, vars){
   if(!voiceOn) return; // công tắc "Giọng cà khịa" trong Cài đặt (chữ vẫn hiện trên toast)
-  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", 1.03); return; } // trong app: đi thẳng plugin native (OTA 1.0.6)
+  if(key){
+    const sp = (window.__xcVoiceSplit || {})[key];
+    if(sp){
+      const vk = varClipKey(lang, sp.var, vars && vars[sp.var]);
+      const seq = [];
+      if(sp.a) seq.push(sp.a);
+      if(vk) seq.push(vk);
+      if(sp.b) seq.push(sp.b);
+      if(playClipSeq(seq)) return;
+    } else if(playClip(key)) return;
+  }
+  if(window.__xcSpeakRaw){ window.__xcSpeakRaw(text, lang === "en" ? "en-US" : "vi-VN", 1.03); return; } // giọng máy dự phòng
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === "en" ? "en-US" : "vi-VN"; u.rate = 1.03;
     const v = (speechSynthesis.getVoices() || []).find(v => v.lang && v.lang.toLowerCase().indexOf(lang) === 0);
-    try { if(v) u.voice = v; } catch(e){} // như trên: gán có thể bị từ chối kiểu — cầu tự chọn giọng theo lang
+    try { if(v) u.voice = v; } catch(e){}
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -1543,7 +1596,7 @@ function remindRiddle(){
   const L = LEVELS[lv];
   if(!L || !L.riddle) return;
   showToast("🧩 " + L.riddle);
-  speak(L.riddle);
+  speak(L.riddle, false, lang + '-riddle-' + lv);
 }
 function banter(event, vars){
   const lines = BANTER[lang][event];
@@ -1556,7 +1609,7 @@ function banter(event, vars){
   let text = lines[i].replace("{n}", Math.min(combo, 5));
   if(vars && vars.ch) text = text.split("{ch}").join(vars.ch);
   showToast("💬 " + text);
-  speakBanter(text);
+  speakBanter(text, lang + "-" + event + "-" + i, { ch: vars && vars.ch, n: Math.min(combo, 5) });
 }
 /* ================= BẠN ĐỒNG HÀNH (COMPANION) =================
    Thoại như một CUỘC TRÒ CHUYỆN THẬT với người bạn đồng hành: nhiều TÂM TRẠNG
@@ -1607,12 +1660,12 @@ function deliverWisdom(){
   if(!got) return null;
   wisdomSeen.add('wisdom:' + got.idx);
   wisdomCount++;
-  showToast("💬 " + got.text); speakBanter(got.text);
+  showToast("💬 " + got.text); speakBanter(got.text, compKey(got), compVars());
   if(wisdomCount % 4 === 0){ // ~1/4 lần dạy đời: chốt hạ bằng bản CHẾ (gag chạy dài của hai đứa)
     setTimeout(() => {
       if(paused || $("setOverlay").style.display === "flex") return;
       const tw = compPick('twist');
-      if(tw){ lastPunchline = tw; showToast("😜 " + tw.text); speakBanter(tw.text); }
+      if(tw){ lastPunchline = tw; showToast("😜 " + tw.text); speakBanter(tw.text, compKey(tw), compVars()); }
     }, 3600);
   }
   return got;
@@ -1645,7 +1698,7 @@ function fireCompanion(forceMood){
     else got = compPick('m_' + mood);
   }
   if(!got) return null;
-  if(got.pool !== 'wisdom'){ showToast("💬 " + got.text); speakBanter(got.text); }
+  if(got.pool !== 'wisdom'){ showToast("💬 " + got.text); speakBanter(got.text, compKey(got), compVars()); }
   moodRun = (mood === lastMood) ? moodRun + 1 : 1;
   lastMood = mood;
   lastCompanion = { mood, pool: got.pool, idx: got.idx, text: got.text };
@@ -1669,7 +1722,7 @@ function fireGreeting(){
   const got = compPick(key);
   if(!got) return;
   lastGreeting = { pool: key, idx: got.idx, text: got.text };
-  showToast("💬 " + got.text); speakBanter(got.text);
+  showToast("💬 " + got.text); speakBanter(got.text, compKey(got), compVars());
   lastBanterAt = performance.now();
 }
 /* Chuỗi thoại ĐỘNG VIÊN trên overlay thắng/thua: hiện + đọc từng câu ~4 giây,
@@ -1678,7 +1731,7 @@ function startOverlaySequence(kind){
   stopOverlaySequence();
   const P = BANTER[lang]; if(!P) return;
   seqKind = kind;
-  seqList = ((kind === 'lose' ? P.loseSeq : P.winSeq) || []).slice();
+  seqList = ((kind === 'lose' ? P.loseSeq : P.winSeq) || []).map((t, i) => ({ t, k: lang + '-' + (kind === 'lose' ? 'loseSeq' : 'winSeq') + '-' + i }));
   for(let i = seqList.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = seqList[i]; seqList[i] = seqList[j]; seqList[j] = t; }
   if(kind === 'lose'){
     loseSeqCount++;
@@ -1687,7 +1740,7 @@ function startOverlaySequence(kind){
       if(fresh.length){
         const wi = fresh[Math.floor(Math.random() * fresh.length)];
         wisdomSeen.add('wisdom:' + wi);
-        seqList.splice(1, 0, P.wisdom[wi]);
+        seqList.splice(1, 0, { t: P.wisdom[wi], k: lang + '-wisdom-' + wi });
       }
     }
   }
@@ -1696,16 +1749,17 @@ function startOverlaySequence(kind){
     const poolT = freshT.length ? freshT : P.twister.map((t, i) => i);
     const ti = poolT[Math.floor(Math.random() * poolT.length)];
     twisterSeen.add(ti);
-    seqList.splice(1, 0, P.twister[ti]);
+    seqList.splice(1, 0, { t: P.twister[ti], k: lang + '-twister-' + ti });
   }
   if(!seqList.length) return;
   seqIdx = 0;
   const step = () => {
     const el = $("seqLine");
     if(!el || $("overlay").style.display === "none"){ stopOverlaySequence(); return; }
-    const text = compFill(seqList[seqIdx % seqList.length]);
+    const item = seqList[seqIdx % seqList.length];
+    const text = compFill(item.t);
     el.textContent = "💬 " + text;
-    speakBanter(text);
+    speakBanter(text, item.k, compVars());
     seqIdx++;
   };
   step();
@@ -2969,7 +3023,7 @@ function checkWin(){
     saveStats(); checkAchievements();
     slotObjs.forEach((o, idx) => { if(o) burst(o.cubePos.clone().add(new THREE.Vector3(0,0.4,0.4)), 8, letterColor(slotState[idx].ch)); });
     confetti();
-    speak(L.word);
+    speak(L.word, false, lang + '-word-' + lv);
     renderHUD();
     setTimeout(()=>showWin(stars, timeBonus), 600);
   }
@@ -3045,7 +3099,7 @@ function showHelp(first){
 }
 function hideOverlay(){ stopOverlaySequence(); $("overlay").style.display = "none"; }
 
-$("speakBtn").onclick = () => speak(LEVELS[lv].name + ". " + LEVELS[lv].word, true);
+$("speakBtn").onclick = () => speak(LEVELS[lv].name + ". " + LEVELS[lv].word, true, lang + '-nameword-' + lv);
 $("hintChip").addEventListener('click', ev => { if(gameMode === 'blocks') return; if(ev.target.closest('#speakBtn')) return; remindRiddle(); });
 $("hintRiddle").addEventListener('click', () => remindRiddle());
 $("helpBtn").onclick = () => showHelp(false);
@@ -3072,7 +3126,7 @@ $("setMusicBtn").onclick = () => {
   refreshSettingsControls();
 };
 $("setVoiceBtn").onclick = () => {
-  if(voiceOn){ voiceOn = false; mutedAt = performance.now(); }
+  if(voiceOn){ voiceOn = false; mutedAt = performance.now(); stopVoice(); }
   else { voiceOn = true; if(mutedAt && performance.now() - mutedAt >= 1500) honFlag = 'unmute'; }
   try{ localStorage.setItem("xc3d_voice", voiceOn ? "1" : "0"); }catch(e){}
   refreshSettingsControls();
@@ -4018,6 +4072,7 @@ window.__game = {
     return out; },
   eatLoose(ch, kind){ const b = tray.find(x => !x.used && x.ch === ch && (!kind || x.kind === kind) && ['idle','falling'].includes(x.state)); if(!b) return false; eatBlock(b, null); return true; },
   debugSpawn(type){ const L = LEVELS[lv]; const t = type || (L.monsters || [])[0]; if(!t) return false; return !!spawnMonster(t); },
+  sayBanter(key, vars){ speakBanter('', key, vars || {}); return !!(window.__xcAudio && (window.__xcAudio[key] || (window.__xcVoiceSplit || {})[key])); },
   orbitAngle(){ return orbitAngle; },
   setOrbit(a){ orbitAngle = a; orbitVel = 0; },
   snapshot(){ const now = performance.now(); return { lang, lv, word: LEVELS[lv] ? LEVELS[lv].word : '', score, hearts, timeLeft, running: levelRunning, orbit: +orbitAngle.toFixed(3),
