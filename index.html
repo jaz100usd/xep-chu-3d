@@ -93,7 +93,8 @@
   a.setwide{text-decoration:none;text-align:center;box-sizing:border-box}
   /* ===== THANH ĐIỀU KHIỂN XẾP KHỐI 3D (chỉ hiện ở trò 2) ===== */
   #blocksBar{display:none;gap:6px;pointer-events:auto}
-  #blocksBar button{flex:1;border:0;border-radius:12px;padding:8px 2px;font-weight:800;font-size:19px;cursor:pointer;min-height:56px;background:rgba(30,16,70,.8);color:#fff}
+  #blocksBar button{flex:1;border:0;border-radius:12px;padding:8px 2px;font-weight:800;font-size:15px;cursor:pointer;min-height:56px;background:rgba(30,16,70,.85);color:#fff}
+  #blocksBar #bRot{flex:1.7;font-size:17px;background:#f59e0b;color:#3a2400}
   #blocksBar button:active{background:#7c3aed}
   #blocksBar #bDrop{background:#f59e0b;color:#3a2400}
   #blocksBar #bRot{background:#0ea5b7}
@@ -243,12 +244,12 @@
   </div>
   <div id="heightGauge"><div class="hzone"></div><div id="heightFill"></div></div>
   <div id="blocksBar">
-    <button id="bLeft" type="button" aria-label="Sang trái">◀</button>
-    <button id="bRight" type="button" aria-label="Sang phải">▶</button>
-    <button id="bUp" type="button" aria-label="Ra xa">▲</button>
-    <button id="bDown" type="button" aria-label="Lại gần">▼</button>
-    <button id="bRot" type="button" aria-label="Xoay khối">⟳</button>
-    <button id="bDrop" type="button" aria-label="Thả khối">⬇</button>
+    <button id="bLeft" type="button" aria-label="Xoay trái">⟲ Xoay</button>
+    <button id="bRight" type="button" aria-label="Xoay phải">Xoay ⟳</button>
+    <button id="bUp" type="button" aria-label="Lật khối">⇅ Lật</button>
+    <button id="bDown" type="button" aria-label="Gợi ý">💡 Gợi ý</button>
+    <button id="bRot" type="button" aria-label="Ghép vào chỗ trống">🧩 Ghép vào</button>
+    <button id="bDrop" type="button" aria-label="Ghép vào chỗ trống" style="display:none">🧩</button>
   </div>
 </div>
 
@@ -358,9 +359,9 @@ import * as THREE from 'three';
    + nút Kiểm tra cập nhật (fetch lại trang, so BUILD_ID). Thắng màn = hiện quà (demo).
    Mọi vật thể gameplay là mesh 3D thật; HUD là DOM gọn phủ phía trên.
    BẢN 0.6.0 — HAI TRÒ TRONG MỘT (lệnh thầy 29/11): (1) Xếp Chữ như trên; (2) XẾP KHỐI 3D:
-   khối góc cạnh (L/T/S/Z/O/I/góc nhỏ/dấu cộng) rơi TỪ TỪ từ trên xuống hố xếp 6×6, người
-   chơi kéo/nút để trượt + xoay cho KHỚP CHỖ THIẾU (đáy hố xây sẵn, chừa sẵn vài góc),
-   lấp đủ 1 lớp ngang = lớp nổ tung ghi điểm, chồng vượt VẠCH ĐỎ = thua. Nút 🔀 ở cột
+   hình khối xây sẵn chừa vài CHỖ TRỐNG phát sáng; khối cần ghép HIỆN RA trên bệ phía
+   trước (KHÔNG rơi — cơ chế mới 10/12/2026 theo phán quyết của thầy), người chơi xoay/lật
+   thong thả rồi ghép vào chỗ trống; sai hướng chỉ rung nhẹ, không thua oan. Nút 🔀 ở cột
    phải + thẻ chọn trò ở màn hình đầu để CHUYỂN GAME qua lại (ván dở dang bỏ qua,
    không tính thua). Vỏ dùng chung: Cài đặt / ⏸ / 🚪 / 🎁 / thành tựu / thống kê. */
 const BUILD_ID = '0.6.0';
@@ -505,26 +506,33 @@ const STR = {
     switchLabel:"Đổi game (Xếp Chữ ⇄ Xếp Khối)",
     startGame:"Bắt đầu chơi",
     blocksTitle:"XẾP KHỐI 3D",
-    blocksSub:"Khối góc cạnh rơi 3D • MokoStar Studio",
+    blocksSub:"Xoay khối thong thả • Ghép vào chỗ trống • MokoStar Studio",
     blocksName:"Xếp Khối",
-    layersWord:"lớp",
-    nextPiece:"Tiếp theo",
+    layersWord:"khối",
+    nextPiece:"Khối đang chờ",
     pieceCorner:"góc nhỏ", piecePlus:"dấu cộng",
-    blocksMsg:"Kéo để trượt khối — chạm vào khối để xoay, ⬇ để thả!",
-    blocksGoalLine: t => "🎯 Mục tiêu màn 1: lấp đủ " + t + " lớp ngang là thắng!",
+    blocksLevelNames:["Bệ Sao Nhỏ","Tháp Vòng Tròn","Vườn Góc Vuông","Cầu Thang Xoắn","Lâu Đài Góc Cạnh","Đỉnh Sao Vàng"],
+    blocksMsg:"Khối hiện ra ở bệ phía trước — kéo ngang để xoay, kéo dọc để lật, đúng hướng rồi bấm 🧩 Ghép vào!",
+    blocksGoalLine: t => "🎯 Mục tiêu màn 1: ghép đủ " + t + " khối vào các chỗ trống phát sáng là thắng!",
     blocksHowHTML(){
       return '<h2>Cách chơi (30 giây)</h2>' +
-      '<p>🧱 Các <b>khối góc cạnh</b> (L, T, S, Z, O, I, góc nhỏ, dấu cộng) <b>rơi từ từ</b> từ trên xuống hố xếp.<br>' +
-      '👆 <b>Kéo</b> để trượt khối trên mặt hố (hoặc dùng nút ◀ ▶ ▲ ▼), <b>chạm vào khối</b> để <b>xoay 90°</b>, nút <b>⬇ Thả</b> cho rơi thẳng xuống ngay.<br>' +
-      '🎯 Đáy hố đã xây sẵn, chỉ <b>thiếu vài góc</b> — tìm đúng khối lấp vào chỗ thiếu. Lấp <b>đủ một lớp ngang</b> là lớp đó nổ tung, ghi điểm!<br>' +
-      '🌀 Kéo vào <b>khối đang rơi</b> để trượt khối; kéo vào <b>bất cứ chỗ nào khác</b> để xoay camera 360° và nhìn từ trên xuống — ngó các góc khuất sau chồng khối. Chụm 2 ngón để zoom.<br>' +
-      '🔴 Chồng khối <b>cao tới vạch đỏ</b> trên <b>thanh chiều cao</b> ở mép trái màn hình là <b>thua</b>. Lấp đủ số lớp của màn là thắng: chồng càng thấp + về đích trước giờ chuẩn thì càng nhiều sao!</p>';
+      '<p>🏗️ Mỗi màn là một <b>hình khối 3D còn thiếu vài chỗ</b> — chỗ trống <b>phát sáng nhấp nháy</b> chờ bạn lấp đầy.<br>' +
+      '🧱 Khối cần ghép <b>hiện ra một khối một lúc</b> trên bệ phía trước, <b>không rơi</b> — cứ thong thả mà ngắm!<br>' +
+      '👆 <b>Kéo ngang</b> trên khối để <b>xoay</b>, <b>kéo dọc</b> để <b>lật</b> (hoặc dùng nút ⟲ ⟳ ⇅). Chạm vào khối cũng xoay được một nấc.<br>' +
+      '🧩 Xoay đúng hướng rồi bấm <b>🧩 Ghép vào</b> (hoặc chạm vào chỗ trống phát sáng): khối sẽ <b>hút vào khớp</b> cái rụp! Sai hướng thì khối chỉ rung nhẹ, xoay tiếp — <b>không thua oan</b>.<br>' +
+      '🌀 Kéo vào <b>chỗ khác</b> để xoay camera 360° ngắm hình từ mọi phía. Chụm 2 ngón để zoom. Kẹt quá thì bấm 💡 Gợi ý.<br>' +
+      '⭐ Ghép hết các chỗ trống là qua màn: ghép <b>không sai lần nào</b> + <b>trước giờ chuẩn</b> thì đủ 3 sao!</p>';
     },
-    blocksWinTitle:"Lấp đủ lớp rồi!",
-    blocksWinBody:(layers, sc, secs) => "Bạn đã lấp <b>" + layers + " lớp</b> trong " + secs + " giây.<br>Tổng điểm: <b>" + sc + "</b>",
-    blocksLoseTitle:"Chồng khối chạm vạch đỏ!",
-    blocksLoseBody:"Khối đã chồng cao tới vạch đỏ trên thanh chiều cao. Xếp khéo hơn ở ván sau nhé!",
+    blocksWinTitle:"Hình khối hoàn chỉnh rồi!",
+    blocksWinBody:(n, sc, secs) => "Bạn đã ghép <b>" + n + " khối</b> vào đúng chỗ trong " + secs + " giây.<br>Tổng điểm: <b>" + sc + "</b>",
+    blocksLoseTitle:"Nghỉ một chút nhé!",
+    blocksLoseBody:"Không sao đâu — khối vẫn nằm yên chờ bạn xoay tiếp.",
     blocksAgain:"🔄 Chơi lại Xếp Khối",
+    btnRotL:"⟲ Xoay", btnRotR:"Xoay ⟳", btnFlip:"⇅ Lật", btnHint:"💡 Gợi ý", btnFit:"🧩 Ghép vào",
+    fitOkMsg:"Rụp! Khớp từng góc — đẹp như in!",
+    fitWrongMsg:"Chưa khớp hướng rồi — khối rung nhẹ thôi, xoay tiếp nhé!",
+    hintFlipMsg:"💡 Gợi ý: thử LẬT khối (⇅) trước đã!",
+    hintRotMsg:"💡 Gợi ý: mình xoay giúp bạn một nấc về đúng hướng rồi đó!",
     winGreet: n => "Chúc mừng " + n + "! Bạn xếp đúng từ rồi!",
     nextLevel:"➡️ Màn tiếp theo", seeSummary:"🏆 Xem tổng kết",
     sumTitle:"Bản mẫu xong!",
@@ -627,27 +635,34 @@ const STR = {
     pickLetters:"🔤 Letters", pickBlocks:"🧱 Block Stack 3D",
     switchLabel:"Switch game (Letters ⇄ Blocks)",
     startGame:"Start playing",
-    blocksTitle:"BLOCK STACK 3D",
-    blocksSub:"Falling corner blocks in 3D • MokoStar Studio",
-    blocksName:"Block Stack",
-    layersWord:"layers",
-    nextPiece:"Next",
+    blocksTitle:"BLOCK FIT 3D",
+    blocksSub:"Rotate at your pace • Fit the glowing gaps • MokoStar Studio",
+    blocksName:"Block Fit",
+    layersWord:"pieces",
+    nextPiece:"Piece waiting",
     pieceCorner:"corner", piecePlus:"plus",
-    blocksMsg:"Drag to slide the block — tap it to rotate, ⬇ to drop!",
-    blocksGoalLine: t => "🎯 Level 1 goal: complete " + t + " full layers to win!",
+    blocksLevelNames:["Little Star Base","Round Tower","Square Garden","Spiral Stairs","Corner Castle","Golden Star Peak"],
+    blocksMsg:"The piece appears on the stand in front — drag sideways to rotate, up/down to flip, then tap 🧩 Fit it!",
+    blocksGoalLine: t => "🎯 Level 1 goal: fit all " + t + " pieces into the glowing gaps to win!",
     blocksHowHTML(){
       return '<h2>How to play (30 seconds)</h2>' +
-      '<p>🧱 <b>Cornered blocks</b> (L, T, S, Z, O, I, small corner, plus) <b>fall slowly</b> into the stacking pit.<br>' +
-      '👆 <b>Drag</b> to slide the block across the pit (or use the ◀ ▶ ▲ ▼ buttons), <b>tap the block</b> to <b>rotate it 90°</b>, and the <b>⬇ Drop</b> button sends it straight down.<br>' +
-      '🎯 The pit floor is pre-built with a few <b>angular gaps</b> — find the right block to fit each gap. Fill a <b>full horizontal layer</b> and it bursts away for points!<br>' +
-      '🌀 Drag the <b>falling piece</b> to slide it; drag <b>anywhere else</b> to orbit the camera 360° and look down into the pit — peek at gaps hiding behind the stack. Pinch to zoom.<br>' +
-      '🔴 If the stack grows <b>up to the red line</b> on the <b>height gauge</b> at the left edge of the screen, you <b>lose</b>. Complete the level\'s layer target to win: a lower stack + beating par time earns more stars!</p>';
+      '<p>🏗️ Each level is a <b>3D shape with a few pieces missing</b> — the empty spots <b>glow and pulse</b>, waiting for you.<br>' +
+      '🧱 The piece you need <b>appears one at a time</b> on the stand in front. It <b>never falls</b> — take all the time you like!<br>' +
+      '👆 <b>Drag sideways</b> on the piece to <b>rotate</b> it, <b>drag up/down</b> to <b>flip</b> it (or use the ⟲ ⟳ ⇅ buttons). Tapping the piece rotates it one step too.<br>' +
+      '🧩 Once it points the right way, tap <b>🧩 Fit it</b> (or tap the glowing gap): the piece <b>snaps in</b> with a click! Wrong way? It just wobbles — keep turning, <b>no unfair losses</b>.<br>' +
+      '🌀 Drag <b>anywhere else</b> to orbit the camera 360° and admire the shape. Pinch to zoom. Stuck? Tap 💡 Hint.<br>' +
+      '⭐ Fill every gap to clear the level: <b>no mistakes</b> + <b>beating par time</b> earns all 3 stars!</p>';
     },
-    blocksWinTitle:"Layer target reached!",
-    blocksWinBody:(layers, sc, secs) => "You completed <b>" + layers + " layers</b> in " + secs + " seconds.<br>Total score: <b>" + sc + "</b>",
-    blocksLoseTitle:"The stack hit the red line!",
-    blocksLoseBody:"The blocks piled up to the red line on the height gauge. Stack smarter next round!",
-    blocksAgain:"🔄 Play Block Stack again",
+    blocksWinTitle:"The shape is complete!",
+    blocksWinBody:(n, sc, secs) => "You fitted <b>" + n + " pieces</b> into place in " + secs + " seconds.<br>Total score: <b>" + sc + "</b>",
+    blocksLoseTitle:"Take a breather!",
+    blocksLoseBody:"No worries — the piece waits patiently for your next turn.",
+    blocksAgain:"🔄 Play Block Fit again",
+    btnRotL:"⟲ Rotate", btnRotR:"Rotate ⟳", btnFlip:"⇅ Flip", btnHint:"💡 Hint", btnFit:"🧩 Fit it",
+    fitOkMsg:"Click! Every corner matched — picture perfect!",
+    fitWrongMsg:"Not the right way yet — just a little wobble, keep turning!",
+    hintFlipMsg:"💡 Hint: try FLIPPING the piece (⇅) first!",
+    hintRotMsg:"💡 Hint: I turned it one step toward the right way for you!",
     winGreet: n => "Well done, " + n + "! You built the word!",
     nextLevel:"➡️ Next level", seeSummary:"🏆 See results",
     sumTitle:"Prototype complete!",
@@ -992,28 +1007,28 @@ const BANTER = {
       "Sao vàng chớp sáng — quái đông cứng, đảo là của bạn!"
     ],
     clear2: [
-      "Bùm! Một lớp bay màu — hố lại thoáng như mới dọn nhà!",
-      "Lớp đủ 36 ô! Nổ tung đẹp như pháo hoa Tết.",
-      "Khớp từng góc! Lớp này xếp vào là biến mất như ảo thuật.",
-      "Đủ lớp rồi! Điểm bay lên, chồng khối thấp xuống — lời đôi đường.",
-      "Một lớp sạch bong! Tay xếp khối này có nghề thợ xây rồi đó.",
-      "Nổ lớp! Nghe tiếng bụp mà đã tai ghê."
+      "Rụp! Khớp từng góc — khối này sinh ra để nằm đúng chỗ đó!",
+      "Ghép chuẩn không cần chỉnh! Hình khối lại đầy thêm một góc.",
+      "Nghe tiếng khớp mà đã tai — tay xoay khối này có nghề rồi!",
+      "Đúng hướng, đúng chỗ! Chỗ trống phát sáng phải đầu hàng.",
+      "Một khối nữa vào vị trí! Cứ thong thả mà chắc như này nhé.",
+      "Khớp đẹp như in 3D! Bạn đồng hành này nể thật sự."
     ],
     danger2: [
-      "⚠️ Chồng khối sắp chạm vạch đỏ rồi — tìm lớp mà lấp nhanh đi!",
-      "Cao quá rồi đó! Vạch đỏ đang nhìn bạn đầy lo lắng kìa.",
-      "Nguy hiểm! Còn chút nữa là chạm vạch — ưu tiên lấp lớp thôi!",
-      "Chồng cao như tháp sắp đổ — hạ độ cao bằng cách đủ lớp nào!",
-      "Vạch đỏ gần lắm rồi! Đừng tham chồng cao nữa nhé.",
-      "Báo động đỏ (theo nghĩa đen): chồng khối sắp vượt vạch!"
+      "Hơi lệch hướng một chút thôi — xoay thêm nấc nữa xem?",
+      "Khối bảo: 'chưa đúng chiều đâu bạn ơi!' Thử lật xem nào.",
+      "Sai hướng nhưng không sao — ở đây không ai thua oan cả.",
+      "Góc này đang trêu bạn đó. Kéo ngang xoay tiếp đi!",
+      "Chưa khớp! Ngắm chỗ trống phát sáng rồi xoay theo nó nhé.",
+      "Lệch một nấc thôi mà — bình tĩnh, khối không chạy đi đâu."
     ],
     win2: [
-      "Thắng rồi! Hố xếp gọn gàng như vừa thuê thợ dọn.",
-      "Đủ lớp! Khối nào vào góc nấy — chuẩn thợ xây chữ… à nhầm, thợ xây khối!",
-      "Qua màn xếp khối! Góc nào khó mấy cũng phải chịu thua bạn.",
-      "Thắng đẹp! Chồng thấp, lớp đủ — điểm cao là phải rồi.",
-      "Hoàn thành! Mang đôi tay khéo này qua màn sau nhé.",
-      "Đỉnh! Mấy góc thiếu khóc ròng vì bị lấp hết rồi."
+      "Thắng rồi! Hình khối hoàn chỉnh, không thiếu một góc!",
+      "Qua màn! Xoay thong thả mà ghép chuẩn từng khối.",
+      "Hoàn thành! Mấy chỗ trống phát sáng khóc ròng vì bị lấp hết.",
+      "Đỉnh! Mang đôi tay khéo này qua màn sau nhé.",
+      "Xong! Hình này chụp lại khoe được luôn đó.",
+      "Chuẩn thợ ghép hình 3D! Màn sau nhiều khối hơn, sẵn sàng chưa?"
     ],
     lose2: [
       "Chạm vạch đỏ rồi! Chồng cao quá cũng là một cái tội.",
@@ -1391,28 +1406,28 @@ const BANTER = {
       "The golden star flashes — monsters frozen solid, the island is yours!"
     ],
     clear2: [
-      "Boom! A whole layer gone — the pit feels freshly tidied!",
-      "All 36 cells filled! It burst like New Year fireworks.",
-      "Every corner matched! The layer vanished like a magic trick.",
-      "Layer complete! Points up, stack down — profit both ways.",
-      "One layer, spotless! You've got a real builder's hands.",
-      "Layer pop! That little boom is music to the ears."
+      "Click! Every corner matched — that piece was born for that spot!",
+      "Perfect fit, no forcing needed! The shape grows fuller.",
+      "That snap sound is music — you've got builder's hands!",
+      "Right way, right place! The glowing gap surrenders.",
+      "One more piece home! Slow and steady wins this game.",
+      "Fits like a 3D print! Your companion is impressed."
     ],
     danger2: [
-      "⚠️ The stack is about to touch the red line — complete a layer, quick!",
-      "That's high! The red line is watching you nervously.",
-      "Danger! A little more and it crosses the line — layers first!",
-      "Towering like a wobbly tower — bring it down with a full layer!",
-      "The red line is very close! Stop stacking so tall.",
-      "Red alert (literally): the stack is nearly over the line!"
+      "Just a little off — try one more turn?",
+      "The piece says: 'wrong way, friend!' Try flipping it.",
+      "Wrong way, no problem — nobody loses unfairly here.",
+      "That corner is teasing you. Drag sideways and turn again!",
+      "Not matching yet! Watch the glowing gap and turn to match it.",
+      "Off by one step — relax, the piece isn't going anywhere."
     ],
     win2: [
-      "You win! The pit is as tidy as if a cleaner just visited.",
-      "Target reached! Every block in its corner — master builder work!",
-      "Block level cleared! No gap too tricky for you.",
-      "Beautiful win! Low stack, full layers — high score earned.",
-      "Done! Carry those clever hands into the next level.",
-      "Top form! The missing gaps are crying — all filled!"
+      "You win! The shape is complete, not a corner missing!",
+      "Level cleared! Calm turns, perfect fits.",
+      "Done! The glowing gaps are crying — all filled up.",
+      "Brilliant! Carry those clever hands to the next level.",
+      "Finished! This shape deserves a photo.",
+      "Master 3D fitter! More pieces next level — ready?"
     ],
     lose2: [
       "Red line touched! Stacking too tall is a crime of its own.",
@@ -3501,18 +3516,15 @@ window.addEventListener('resize', () => {
   frameCamera();
 });
 
-/* ================= TRÒ 2: XẾP KHỐI 3D (khối góc cạnh rơi từ từ, lấp chỗ thiếu) =================
-   Hố xếp 6×6 cột trên cùng thẩm mỹ đảo voxel. Khối polyomino phẳng (1 cube) rơi TỪ TỪ;
-   lấp đủ 1 lớp ngang (36 ô) = lớp nổ tung + điểm; chồng vượt vạch đỏ (hàng 7) = thua.
-   Đáy mỗi màn được XÂY SẴN, chừa sẵn vài GÓC THIẾU đúng hình các khối đầu tiên (hàng đợi
-   được gieo sẵn theo các góc thiếu, từ dưới lên) để người chơi săn góc ngay từ đầu.
-   ĐIỀU KHIỂN (tay luôn bận): kéo bắt đầu TRÊN KHỐI ĐANG RƠI = TRƯỢT khối; kéo ở
-   bất cứ chỗ nào khác = XOAY CAMERA 360° + nghiêng tới 82° (sửa 02/12 theo phản hồi
-   người chơi: bản cũ chỉ kéo trúng tường hố mới xoay — thực tế không xoay nổi). Kéo 1 ngón ở bất cứ đâu KHÔNG phải tường hố = TRƯỢT khối
-   theo trục lưới (ánh xạ theo hướng camera, bắt lưới 44px/bước); kéo bắt đầu trên
-   TƯỜNG/KHUNG hố = XOAY CAMERA (cùng bộ orbit/pitch như trò 1); chụm 2 ngón = zoom;
-   CHẠM (không kéo) vào khối đang rơi = XOAY 90°; thêm hàng nút ≥56px ◀ ▶ ▲ ▼ ⟳ ⬇. */
+/* ================= TRÒ 2: XẾP KHỐI 3D (cơ chế MỚI 10/12/2026 theo phán quyết của thầy) =================
+   BỎ khối rơi từ trên xuống (xoay trong lúc rơi quá khó). Nay mỗi màn là một HÌNH KHỐI 3D
+   xây sẵn còn thiếu vài chỗ trống phát sáng; khối cần ghép HIỆN RA một khối một lúc trên
+   bệ trình diễn phía trước, đứng yên chờ người chơi XOAY thong thả (kéo ngang = xoay,
+   kéo dọc = lật, hoặc nút ⟲ ⟳ ⇅) rồi bấm 🧩 Ghép vào: đúng hướng thì hút vào khớp (snap),
+   sai hướng chỉ rung nhẹ + thoại cà khịa, không thua oan, không áp lực rơi.
+   Ghép hết chỗ trống = qua màn (sao: qua màn + không sai lần nào + trước giờ chuẩn). */
 const PIT_N = 6, PIT_H = 12, DANGER_Y = 7, SPAWN_H = 8.4;
+const PIECE_ANCHOR = { x: 0, y: 3.05, z: 5.45 }; // bệ trình diễn phía trước hình khối
 const PIECES = {
   I: { cells:[[0,0],[1,0],[2,0],[3,0]],          color:0x22d3ee },
   O: { cells:[[0,0],[1,0],[0,1],[1,1]],          color:0xfacc15 },
@@ -3524,23 +3536,26 @@ const PIECES = {
   P: { cells:[[1,0],[0,1],[1,1],[2,1],[1,2]],    color:0xf472b6 }
 };
 const PIECE_TYPES = Object.keys(PIECES);
-/* 6 màn khối: target = số lớp phải lấp; fall = tốc độ rơi (ô/giây); par = giờ chuẩn (sao giờ);
-   seed = hàng đợi đầu (đúng các góc thiếu ở đáy); layers = các lớp xây sẵn + góc chừa. */
+/* 6 màn khối: hình xây sẵn (layers) chừa sẵn các chỗ trống (gaps) đúng hình từng khối;
+   target = số khối phải ghép; par = giờ chuẩn (sao giờ). Độ khó tăng: nhiều khối hơn,
+   hình cao/phức tạp hơn — nhịp vẫn thong thả, không rơi, không thua. */
 const BDEF = [
-  { target:2, fall:0.50, par:200, seed:['L','C'],       layers:[ { y:0, gaps:[['L',0,0],['C',4,4]] } ] },
-  { target:3, fall:0.60, par:260, seed:['T','S'],       layers:[ { y:0, gaps:[['T',0,0],['S',3,3]] }, { y:1, ring:true } ] },
-  { target:3, fall:0.70, par:300, seed:['P','Z','C'],   layers:[ { y:0, gaps:[['P',1,1],['Z',3,0]] }, { y:1, gaps:[['C',0,0]] } ] },
-  { target:4, fall:0.80, par:340, seed:['I','L','T'],   layers:[ { y:0, gaps:[['I',1,0],['L',0,3]] }, { y:1, gaps:[['T',2,2]] }, { y:2, ring:true } ] },
-  { target:5, fall:0.90, par:380, seed:['P','S','L','C','T'], layers:[ { y:0, gaps:[['P',2,1],['S',0,4]] }, { y:1, gaps:[['L',3,0],['C',0,0]] }, { y:2, gaps:[['T',1,2]] } ] },
-  { target:6, fall:1.00, par:420, seed:['Z','I','P','L','S'], layers:[ { y:0, gaps:[['Z',0,0],['I',1,4]] }, { y:1, gaps:[['P',2,2]] }, { y:2, gaps:[['L',0,1],['S',3,3]] } ] }
+  { target:2, par:90,  layers:[ { y:0, gaps:[['L',0,0],['C',4,4]] } ] },
+  { target:2, par:120, layers:[ { y:0, gaps:[['T',0,0],['S',3,3]] }, { y:1, ring:true } ] },
+  { target:3, par:150, layers:[ { y:0, gaps:[['P',1,1],['Z',3,0]] }, { y:1, gaps:[['C',0,0]] } ] },
+  { target:3, par:180, layers:[ { y:0, gaps:[['I',1,0],['L',0,3]] }, { y:1, gaps:[['T',2,2]] }, { y:2, ring:true } ] },
+  { target:5, par:240, layers:[ { y:0, gaps:[['P',2,1],['S',0,4]] }, { y:1, gaps:[['L',3,0],['C',0,0]] }, { y:2, gaps:[['T',1,2]] } ] },
+  { target:5, par:300, layers:[ { y:0, gaps:[['Z',0,0],['I',1,4]] }, { y:1, gaps:[['P',2,2]] }, { y:2, gaps:[['L',0,1],['S',3,3]] } ] }
 ];
+function levelGaps(D){ const out = []; D.layers.forEach(L => (L.gaps || []).forEach(g => out.push({ type:g[0], x:g[1], z:g[2], y:L.y }))); return out; }
 let blocksRunning = false, blocksCard = 'start';
 let blv = 0, bScore = 0, bLayers = 0, bElapsed = 0, lastParShown = -1, lastDangerAt = 0;
+let gapQueue = [], bMistakes = 0, curGhostMat = null; // gapQueue = các chỗ trống còn chờ ghép (bLayers = số khối đã ghép)
 let pitGroup = null, pitWalls = null, pitSettled = null;
 let dangerRingMat = null; // đường viền đỏ bẹp trên mặt đất quanh sân khối (OTA 1.0.6, thay khung lồng)
 let occ = null, meshGrid = null; // occ[x][y][z] = loại khối | 'PF' (xây sẵn) | null
 let curPiece = null, ghostGroup = null, spawnTimer = 0;
-let seedQueue = [], pieceBag = [];
+let seedQueue = [], pieceBag = []; // (cơ chế cũ, giữ biến để không vỡ móc kiểm thử)
 let bDrag = null;
 const blockMats = {};
 PIECE_TYPES.forEach(t => { blockMats[t] = new THREE.MeshStandardMaterial({ color: PIECES[t].color, roughness: 0.5, metalness: 0.03 }); });
@@ -3582,7 +3597,7 @@ function buildPitOnce(){
   // KHÔNG còn khung lồng (bản cũ: 4 tường đá + 4 cột góc cao + khung đỏ phát sáng trên miệng hố —
   // thầy chê "khung lồng nhìn khó chịu", OTA 1.0.6): sân mở phẳng, chỉ còn ĐƯỜNG VIỀN ĐỎ nằm bẹp
   // trên mặt đất quanh 6×6 ô chơi; giới hạn chiều cao xem ở THANH CHIỀU CAO mép trái màn hình.
-  dangerRingMat = new THREE.MeshStandardMaterial({ color: 0x7a1010, emissive: 0xff2222, emissiveIntensity: 0.35, roughness: 0.5 });
+  dangerRingMat = new THREE.MeshStandardMaterial({ color: 0x8a6a10, emissive: 0xffc933, emissiveIntensity: 0.45, roughness: 0.5 }); // viền vàng quanh sân hình khối
   [[0, -3.42, 7.3, 0.22], [0, 3.42, 7.3, 0.22]].forEach(p => {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(p[2], 0.07, p[3]), dangerRingMat);
     bar.position.set(p[0], 0.035, p[1]); pitGroup.add(bar);
@@ -3591,6 +3606,13 @@ function buildPitOnce(){
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 7.3), dangerRingMat);
     bar.position.set(p[0], 0.035, p[1]); pitGroup.add(bar);
   });
+  // bệ trình diễn phía trước: đĩa tròn phát sáng nhẹ, khối hiện ra đứng yên trên này chờ xoay/ghép
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.3, 0.28, 36),
+    new THREE.MeshStandardMaterial({ color: 0x3b2a6e, emissive: 0x7c3aed, emissiveIntensity: 0.35, roughness: 0.6 }));
+  ped.position.set(PIECE_ANCHOR.x, 1.8, PIECE_ANCHOR.z); ped.receiveShadow = true; pitGroup.add(ped);
+  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.055, 10, 48),
+    new THREE.MeshStandardMaterial({ color: 0xffd93d, emissive: 0xffc933, emissiveIntensity: 0.9, roughness: 0.4 }));
+  pedRing.rotation.x = Math.PI / 2; pedRing.position.set(PIECE_ANCHOR.x, 1.95, PIECE_ANCHOR.z); pitGroup.add(pedRing);
   pitSettled = new THREE.Group(); pitGroup.add(pitSettled);
   ghostGroup = new THREE.Group(); pitGroup.add(ghostGroup);
   pitGroup.visible = false;
@@ -3617,8 +3639,9 @@ function clearPit(){
 }
 function clearPiece(){
   if(curPiece){ pitGroup.remove(curPiece.group); curPiece = null; }
+  curGhostMat = null;
   if(ghostGroup){
-    if(ghostGroup.children.length && ghostGroup.children[0].material) ghostGroup.children[0].material.dispose();
+    ghostGroup.traverse(o => { if(o.material) o.material.dispose(); if(o.geometry && o.geometry !== blockGeo) o.geometry.dispose(); });
     while(ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
   }
 }
@@ -3667,157 +3690,186 @@ function rowsFor(h){
   if(h - f > 0.02 && f + 1 < PIT_H) rows.push(f + 1);
   return rows;
 }
-function nextType(){
-  if(seedQueue.length) return seedQueue.shift();
-  if(!pieceBag.length) pieceBag = shuffle(PIECE_TYPES.slice());
-  return pieceBag.pop();
+function normCells(cells){
+  const minX = Math.min.apply(null, cells.map(c => c[0])), minZ = Math.min.apply(null, cells.map(c => c[1]));
+  return cells.map(c => [c[0] - minX, c[1] - minZ]);
 }
-function peekType(){
-  if(seedQueue.length) return seedQueue[0];
-  if(pieceBag.length) return pieceBag[pieceBag.length - 1];
-  return '🎲';
-}
+function cellsKey(cells){ return normCells(cells).map(c => c[0] + ',' + c[1]).sort().join('|'); }
+function rotCells(cells, dir){ return normCells(cells.map(c => dir >= 0 ? [c[1], -c[0]] : [-c[1], c[0]])); }
+function flipCells(cells){ return normCells(cells.map(c => [-c[0], c[1]])); }
 function pieceLabel(t){
   if(t === 'C') return S.pieceCorner;
   if(t === 'P') return S.piecePlus;
   return t;
 }
+/* Chỗ trống phát sáng: chỗ của khối hiện tại sáng mạnh + viền vàng nhấp nháy,
+   các chỗ còn lại mờ nhẹ để người chơi thấy trước cả hình. */
+function renderGapMarkers(){
+  if(!ghostGroup) return;
+  ghostGroup.traverse(o => { if(o.material) o.material.dispose(); if(o.geometry && o.geometry !== blockGeo) o.geometry.dispose(); });
+  while(ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
+  curGhostMat = null;
+  gapQueue.forEach((g, gi) => {
+    const cur = gi === 0;
+    const mat = new THREE.MeshBasicMaterial({ color: cur ? PIECES[g.type].color : 0xfff3c4,
+      transparent: true, opacity: cur ? 0.5 : 0.16, depthWrite: false });
+    if(cur) curGhostMat = mat;
+    PIECES[g.type].cells.forEach(c => {
+      const m = new THREE.Mesh(blockGeo, mat);
+      m.position.set(g.x + c[0] - 2.5, g.y + 0.5, g.z + c[1] - 2.5);
+      m.userData.gapCell = true;
+      ghostGroup.add(m);
+      if(cur){
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(blockGeo),
+          new THREE.LineBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.95 }));
+        e.position.copy(m.position); e.userData.gapCell = true;
+        ghostGroup.add(e);
+      }
+    });
+  });
+}
+/* Khối HIỆN RA trên bệ phía trước (không rơi), hướng đã xáo trộn để người chơi xoay/lật. */
 function spawnBlocksPiece(forceType){
   if(!blocksRunning) return false;
   clearPiece();
-  const type = forceType || nextType();
+  const gap = gapQueue[0];
+  if(!gap) return false;
+  const type = forceType || gap.type;
   const def = PIECES[type];
   if(!def) return false;
-  const maxDx = Math.max.apply(null, def.cells.map(c => c[0]));
-  const maxDz = Math.max.apply(null, def.cells.map(c => c[1]));
+  let cells = def.cells.map(c => c.slice());
+  // xáo hướng: lật ngẫu nhiên + xoay 1–3 nấc; tránh hiện ra đã đúng hướng (trừ khối đối xứng như dấu cộng)
+  for(let tries = 0; tries < 12; tries++){
+    let cc = def.cells.map(c => c.slice());
+    if(Math.random() < 0.45) cc = flipCells(cc);
+    const turns = 1 + Math.floor(Math.random() * 3);
+    for(let i = 0; i < turns; i++) cc = rotCells(cc, 1);
+    cells = cc;
+    if(cellsKey(cells) !== cellsKey(def.cells)) break;
+  }
   const group = new THREE.Group();
-  const cubes = def.cells.map(() => {
+  const cubes = cells.map(() => {
     const m = new THREE.Mesh(blockGeo, blockMats[type]);
     m.castShadow = true;
     m.userData.pieceCell = true;
     group.add(m); return m;
   });
+  // vùng chạm vô hình quanh khối: kéo vào khoảng trống giữa các cube vẫn xoay được
+  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.8, 3.6),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+  hitMesh.position.set(PIECE_ANCHOR.x, PIECE_ANCHOR.y, PIECE_ANCHOR.z);
+  hitMesh.userData.pieceCell = true;
+  group.add(hitMesh);
   pitGroup.add(group);
-  curPiece = { type, cells: def.cells.map(c => c.slice()), px: Math.floor((PIT_N - (maxDx + 1)) / 2),
-               pz: Math.floor((PIT_N - (maxDz + 1)) / 2), h: SPAWN_H, group, cubes };
+  curPiece = { type, cells, gap, px: gap.x, pz: gap.z, h: PIECE_ANCHOR.y, group, cubes,
+               anim: null, shakeUntil: 0, popT: 1 };
+  renderGapMarkers();
   layoutPiece();
   renderBlocksHUD();
   return true;
 }
-function layoutPiece(){
+function layoutPiece(now){
   if(!curPiece) return;
-  curPiece.cubes.forEach((m, i) => {
-    const c = curPiece.cells[i];
-    m.position.set(curPiece.px + c[0] - 2.5, curPiece.h + 0.5, curPiece.pz + c[1] - 2.5);
-  });
-  // bóng ma hạ cánh: hình khối mờ đúng vị trí sẽ đáp xuống
-  if(ghostGroup.children.length && ghostGroup.children[0].material) ghostGroup.children[0].material.dispose();
-  while(ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
-  const land = landHeight(curPiece);
-  const gm = new THREE.MeshBasicMaterial({ color: PIECES[curPiece.type].color, transparent: true, opacity: 0.3, depthWrite: false });
-  curPiece.cells.forEach(c => {
-    const g = new THREE.Mesh(blockGeo, gm);
-    g.position.set(curPiece.px + c[0] - 2.5, land + 0.5, curPiece.pz + c[1] - 2.5);
-    ghostGroup.add(g);
+  const p = curPiece;
+  if(p.anim){
+    const t = Math.min(1, (performance.now() - p.anim.t0) / 480);
+    const e = 1 - Math.pow(1 - t, 3);
+    p.cubes.forEach((m, i) => {
+      m.position.lerpVectors(p.anim.from[i], p.anim.to[i], e);
+      m.position.y += Math.sin(e * Math.PI) * 1.1; // bay vòng cung vào chỗ
+      const sc = 1 + Math.sin(e * Math.PI) * 0.08; m.scale.set(sc, sc, sc);
+    });
+    return;
+  }
+  const xs = p.cells.map(c => c[0]), zs = p.cells.map(c => c[1]);
+  const cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+  const cz = (Math.min.apply(null, zs) + Math.max.apply(null, zs)) / 2;
+  const bob = Math.sin((now || performance.now()) / 480) * 0.09;
+  const shake = performance.now() < p.shakeUntil ? Math.sin(performance.now() / 28) * 0.09 : 0;
+  const sc = 1 + 0.13 * Math.max(0, p.popT);
+  p.cubes.forEach((m, i) => {
+    const c = p.cells[i];
+    m.position.set(PIECE_ANCHOR.x + (c[0] - cx) + shake,
+                   PIECE_ANCHOR.y + bob,
+                   PIECE_ANCHOR.z + (c[1] - cz));
+    m.scale.set(sc, sc, sc);
   });
 }
-function tryMovePiece(dx, dz){
-  if(!curPiece || !blocksRunning || paused) return false;
-  const nx = curPiece.px + dx, nz = curPiece.pz + dz;
-  if(!cellsFreeAt(curPiece.cells, nx, nz, rowsFor(curPiece.h))) return false;
-  curPiece.px = nx; curPiece.pz = nz;
-  layoutPiece();
+function rotatePiece(dir){
+  if(!curPiece || !blocksRunning || paused || curPiece.anim) return false;
+  curPiece.cells = rotCells(curPiece.cells, dir == null ? 1 : dir);
+  curPiece.popT = 1;
+  layoutPiece(); beep(520, 0.05);
   return true;
 }
-function rotatePiece(){
-  if(!curPiece || !blocksRunning || paused) return false;
-  const rot = curPiece.cells.map(c => [c[1], -c[0]]);
-  const minX = Math.min.apply(null, rot.map(c => c[0])), minZ = Math.min.apply(null, rot.map(c => c[1]));
-  const cells = rot.map(c => [c[0] - minX, c[1] - minZ]);
-  const rows = rowsFor(curPiece.h);
-  const kicks = [[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0]];
-  for(const k of kicks){
-    const nx = curPiece.px + minX + k[0], nz = curPiece.pz + minZ + k[1];
-    if(cellsFreeAt(cells, nx, nz, rows)){
-      curPiece.cells = cells; curPiece.px = nx; curPiece.pz = nz;
-      layoutPiece(); beep(520, 0.05);
-      return true;
-    }
+function flipPiece(){
+  if(!curPiece || !blocksRunning || paused || curPiece.anim) return false;
+  curPiece.cells = flipCells(curPiece.cells);
+  curPiece.popT = 1;
+  layoutPiece(); beep(440, 0.06, 'triangle');
+  return true;
+}
+function tryMovePiece(dx, dz){ return rotatePiece(dx && dx < 0 ? -1 : 1); } // móc cũ: nay là xoay
+function pieceFits(){
+  return !!curPiece && cellsKey(curPiece.cells) === cellsKey(PIECES[curPiece.gap.type].cells);
+}
+/* Bấm 🧩 Ghép vào (hoặc chạm chỗ trống phát sáng): đúng hướng -> hút vào khớp;
+   sai hướng -> rung nhẹ + thoại cà khịa, xoay tiếp, không thua oan. */
+function tryPlacePiece(){
+  if(!curPiece || !blocksRunning || paused || curPiece.anim) return false;
+  const p = curPiece, g = p.gap;
+  if(!pieceFits()){
+    bMistakes++;
+    p.shakeUntil = performance.now() + 420;
+    setMsg(S.fitWrongMsg);
+    banter('danger2');
+    beep(200, 0.12, 'square');
+    layoutPiece();
+    return false;
   }
-  return false;
+  const from = p.cubes.map(m => m.position.clone());
+  // ô đích của từng cube: khớp theo tọa độ ô trong hình đích
+  const want = PIECES[g.type].cells.map(c => new THREE.Vector3(g.x + c[0] - 2.5, g.y + 0.5, g.z + c[1] - 2.5));
+  const used = new Set();
+  const to = p.cells.map(c => {
+    const idx = PIECES[g.type].cells.findIndex((w, i) => !used.has(i) && w[0] === c[0] && w[1] === c[1]);
+    used.add(idx);
+    return want[idx].clone();
+  });
+  p.anim = { t0: performance.now(), from, to };
+  beep(760, 0.08);
+  return true;
 }
-function hardDrop(){
-  if(!curPiece || !blocksRunning || paused) return;
-  const land = landHeight(curPiece);
-  bScore += Math.max(0, Math.floor(curPiece.h - land));
-  curPiece.h = land;
-  layoutPiece();
-  settlePiece();
-}
+function hardDrop(){ return tryPlacePiece(); } // móc cũ: nay là ghép vào
 function settlePiece(){
   const p = curPiece; if(!p) return;
+  const g = p.gap;
   curPiece = null;
   pitGroup.remove(p.group);
-  while(ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
-  const y = Math.round(p.h);
-  let topOut = false;
-  p.cells.forEach(c => {
-    const x = p.px + c[0], z = p.pz + c[1];
-    if(x >= 0 && x < PIT_N && z >= 0 && z < PIT_N && y >= 0 && y < PIT_H){
-      setOcc(x, y, z, p.type);
-      if(y >= DANGER_Y) topOut = true;
-    }
-  });
-  bScore += p.cells.length * 10;
-  burst(new THREE.Vector3(p.px + 1 - 2.5, y + 0.7, p.pz + 1 - 2.5), 8, '#' + PIECES[p.type].color.toString(16).padStart(6, '0'));
-  beep(300, 0.07, 'triangle');
-  const cleared = clearFullLayers();
-  if(cleared){
-    bLayers += cleared; stats.blocks2 += cleared; saveStats();
-    banter('clear2');
-  }
+  PIECES[g.type].cells.forEach(c => setOcc(g.x + c[0], g.y, g.z + c[1], g.type));
+  gapQueue.shift();
+  bLayers++;
+  bScore += 100 + PIECES[g.type].cells.length * 10;
+  stats.blocks2++; saveStats();
+  burst(new THREE.Vector3(g.x + 1 - 2.5, g.y + 0.9, g.z + 1 - 2.5), 14,
+        '#' + PIECES[g.type].color.toString(16).padStart(6, '0'));
+  beep(980, 0.13); setTimeout(() => beep(1318, 0.15), 90);
+  setMsg(S.fitOkMsg);
+  banter('clear2');
+  renderGapMarkers();
   renderBlocksHUD();
-  if(topOut){ loseBlocks(); return; }
-  if(bLayers >= BDEF[blv].target){ winBlocks(); return; }
-  const now = performance.now();
-  if(peakHeight() >= DANGER_Y - 2 && now - lastDangerAt > 9000){ lastDangerAt = now; banter('danger2'); }
-  spawnTimer = 0.35;
+  if(!gapQueue.length){ winBlocks(); return; }
+  spawnTimer = 0.45;
 }
-function clearFullLayers(){
-  const full = [];
-  for(let y = 0; y < PIT_H; y++){
-    let ok = true;
-    for(let x = 0; x < PIT_N && ok; x++) for(let z = 0; z < PIT_N; z++) if(!occ[x][y][z]){ ok = false; break; }
-    if(ok) full.push(y);
-  }
-  if(!full.length) return 0;
-  full.forEach(y => {
-    for(let k = 0; k < 6; k++) burst(new THREE.Vector3(k - 2.5, y + 0.6, (Math.random() * 5 - 2.5)), 6, '#ffe066');
-    for(let x = 0; x < PIT_N; x++) for(let z = 0; z < PIT_N; z++){
-      const m = meshGrid[x][y][z];
-      if(m){ pitSettled.remove(m); meshGrid[x][y][z] = null; }
-      occ[x][y][z] = null;
-    }
-  });
-  // nén các hàng phía trên xuống
-  let wy = 0;
-  for(let ry = 0; ry < PIT_H; ry++){
-    if(full.includes(ry)) continue;
-    let any = false;
-    for(let x = 0; x < PIT_N; x++) for(let z = 0; z < PIT_N; z++) if(occ[x][ry][z]) any = true;
-    if(!any) continue;
-    if(wy !== ry){
-      for(let x = 0; x < PIT_N; x++) for(let z = 0; z < PIT_N; z++){
-        occ[x][wy][z] = occ[x][ry][z]; occ[x][ry][z] = null;
-        meshGrid[x][wy][z] = meshGrid[x][ry][z]; meshGrid[x][ry][z] = null;
-        if(meshGrid[x][wy][z]) meshGrid[x][wy][z].position.y = wy + 0.5;
-      }
-    }
-    wy++;
-  }
-  bScore += 150 * full.length;
-  beep(980, 0.14); setTimeout(() => beep(1318, 0.16), 90);
-  return full.length;
+function hintPiece(){
+  if(!curPiece || !blocksRunning || paused || curPiece.anim) return false;
+  if(pieceFits()){ setMsg(S.fitOkMsg); return true; }
+  // còn xoay được tới đúng hướng không? (nếu không = đang bị lật ngược, phải lật lại)
+  let cc = curPiece.cells, steps = -1;
+  for(let i = 1; i <= 3; i++){ cc = rotCells(cc, 1); if(cellsKey(cc) === cellsKey(PIECES[curPiece.gap.type].cells)){ steps = i; break; } }
+  if(steps === -1){ flipPiece(); setMsg(S.hintFlipMsg); }
+  else { rotatePiece(steps <= 2 ? 1 : -1); setMsg(S.hintRotMsg); }
+  return true;
 }
 function updateBlocks2(dt, now){
   bElapsed += dt;
@@ -3825,17 +3877,17 @@ function updateBlocks2(dt, now){
   if(tshow !== lastParShown){
     lastParShown = tshow;
     $("timer").textContent = tshow;
-    $("timer").classList.toggle("low", tshow <= 10);
+    $("timer").classList.toggle("low", tshow <= 10 && tshow > 0);
   }
+  if(curGhostMat) curGhostMat.opacity = 0.42 + Math.sin(now / 260) * 0.18; // chỗ trống nhấp nháy
   if(!curPiece){
     spawnTimer -= dt;
     if(spawnTimer <= 0) spawnBlocksPiece();
     return;
   }
-  curPiece.h -= BDEF[blv].fall * dt;
-  const land = landHeight(curPiece);
-  if(curPiece.h <= land){ curPiece.h = land; layoutPiece(); settlePiece(); return; }
-  layoutPiece();
+  if(curPiece.popT > 0) curPiece.popT = Math.max(0, curPiece.popT - dt * 4);
+  layoutPiece(now);
+  if(curPiece.anim && performance.now() - curPiece.anim.t0 >= 480) settlePiece();
 }
 let lastGaugePeak = -1;
 function updateHeightGauge(pk){
@@ -3846,27 +3898,27 @@ function updateHeightGauge(pk){
 }
 function renderBlocksHUD(){
   const D = BDEF[blv];
-  const pkH = peakHeight();
-  if(dangerRingMat) dangerRingMat.emissiveIntensity = pkH >= DANGER_Y - 2 ? 1.7 : 0.35;
-  updateHeightGauge(pkH);
   $("timer").textContent = Math.max(0, D.par - Math.floor(bElapsed));
-  $("timer").classList.toggle("low", (D.par - Math.floor(bElapsed)) <= 10);
+  $("timer").classList.toggle("low", (D.par - Math.floor(bElapsed)) <= 10 && (D.par - Math.floor(bElapsed)) > 0);
   $("hearts").textContent = "🧱 " + bLayers + "/" + D.target;
   $("score").textContent = bScore;
   $("combo").textContent = "";
   $("capLabel").textContent = bLayers + "/" + D.target + " " + S.layersWord;
   $("isleLeft").textContent = "🧱 " + S.level + " " + (blv + 1) + "/6 — " + S.blocksName;
-  $("hintEmoji").textContent = "🧱";
-  $("hintName").textContent = S.nextPiece + ": " + pieceLabel(peekType());
-  $("hintAlt").textContent = "";
+  $("hintEmoji").textContent = "🏗️";
+  $("hintName").textContent = S.blocksLevelNames[blv] || S.blocksName;
+  $("hintAlt").textContent = curPiece ? "· " + S.nextPiece + ": " + pieceLabel(curPiece.type) : "";
+  $("bLeft").textContent = S.btnRotL; $("bRight").textContent = S.btnRotR;
+  $("bUp").textContent = S.btnFlip; $("bDown").textContent = S.btnHint;
+  $("bRot").textContent = S.btnFit;
 }
 function startBlocksLevel(i){
   blv = Math.max(0, Math.min(i, BDEF.length - 1));
   const D = BDEF[blv];
   clearPit();
   buildPrefill(D);
-  bLayers = 0; bElapsed = 0; lastParShown = -1; lastDangerAt = 0;
-  seedQueue = D.seed.slice(); pieceBag = [];
+  bLayers = 0; bElapsed = 0; lastParShown = -1; lastDangerAt = 0; bMistakes = 0;
+  gapQueue = levelGaps(D);
   spawnTimer = 0;
   orbitAngle = 0; orbitVel = 0; orbitDragging = false;
   pitchTouched = false; orbitPitch = defaultPitch(); zoomFactor = 1;
@@ -3893,7 +3945,7 @@ function winBlocks(){
   clearPiece();
   sess.rounds++; sess.winStreak++; sess.loseStreak = 0;
   const D = BDEF[blv];
-  const stars = 1 + (peakHeight() <= 2 ? 1 : 0) + (bElapsed <= D.par ? 1 : 0);
+  const stars = 1 + (bMistakes === 0 ? 1 : 0) + (bElapsed <= D.par ? 1 : 0);
   starsTotal += stars;
   stats.wins++; stats.stars += stars;
   saveStats(); checkAchievements();
@@ -3965,7 +4017,8 @@ function enterBlocks(){
   $("speakBtn").style.display = 'none';
   document.querySelector('#botbar .tools').style.display = 'none';
   $("blocksBar").style.display = 'flex';
-  $("heightGauge").style.display = 'block';
+  $("heightGauge").style.display = 'none';
+  $("bDrop").style.display = 'none';
   frameCamera();
   showBlocksStart();
 }
@@ -3979,6 +4032,7 @@ function enterLetters(){
   document.querySelector('#botbar .tools').style.display = '';
   $("blocksBar").style.display = 'none';
   $("heightGauge").style.display = 'none';
+  $("bDrop").style.display = '';
   frameCamera();
   startRun(); // về trò 1: lượt mới + thẻ đầu (có thẻ chọn trò)
 }
@@ -3994,23 +4048,21 @@ function blocksPick(cx, cy){
   raycaster.setFromCamera(pointerV, camera);
   const arr = [];
   if(curPiece) arr.push(curPiece.group);
+  if(ghostGroup) arr.push(ghostGroup);
   const hits = raycaster.intersectObjects(arr, true);
   if(!hits.length) return null;
   const o = hits[0].object;
   if(o.userData.pieceCell) return { type: 'piece' };
-  if(o.userData.pitWall) return { type: 'wall' };
+  if(o.userData.gapCell) return { type: 'gap' };
   return null;
 }
 function blocksPointerDown(ev){
   const hit = blocksPick(ev.clientX, ev.clientY);
-  /* Sửa theo phản hồi người chơi (02/12): trước đây chỉ kéo trúng TƯỜNG HÓ mới xoay được
-     camera — tường thấp/hẹp nên thực tế không xoay nổi. Nay: kéo bắt đầu TRÊN KHỐI ĐANG
-     RƠI = trượt khối; kéo bắt đầu ở BẤT CỨ chỗ nào khác (nền hố, khối đã xếp, tường, trời)
-     = XOAY CAMERA 360° + nghiêng lên tới 82° nhìn xuống hố. Trượt khối vẫn còn nguyên qua
-     kéo-trực-tiếp-khối và hàng nút ◀ ▶ ▲ ▼. */
-  bDrag = { mode: (hit && hit.type === 'piece') ? 'move' : 'orbit',
-    onPiece: !!(hit && hit.type === 'piece'),
-    lastX: ev.clientX, lastY: ev.clientY, lastT: performance.now(), accR: 0, accF: 0, moved: 0 };
+  /* Cơ chế mới 10/12: kéo bắt đầu TRÊN KHỐI ở bệ = XOAY/LẬT khối (ngang xoay, dọc lật);
+     chạm chỗ trống phát sáng = ghép vào; kéo ở bất cứ chỗ nào khác = XOAY CAMERA 360°. */
+  bDrag = { mode: (hit && hit.type === 'piece') ? 'turn' : 'orbit',
+    onPiece: !!(hit && hit.type === 'piece'), onGap: !!(hit && hit.type === 'gap'),
+    lastX: ev.clientX, lastY: ev.clientY, lastT: performance.now(), accX: 0, accY: 0, moved: 0 };
   if(bDrag.mode === 'orbit') orbitVel = 0;
 }
 function blocksPointerMove(ev){
@@ -4033,25 +4085,25 @@ function blocksPointerMove(ev){
     return;
   }
   if(!curPiece || !blocksRunning || paused) return;
-  bDrag.accR += dx; bDrag.accF += -dy;
-  const R = snapAxis(camRightXZ()), F = snapAxis(camFwdXZ());
-  while(bDrag.accR >= 44){ if(!tryMovePiece(R[0], R[1])){ bDrag.accR = 0; break; } bDrag.accR -= 44; }
-  while(bDrag.accR <= -44){ if(!tryMovePiece(-R[0], -R[1])){ bDrag.accR = 0; break; } bDrag.accR += 44; }
-  while(bDrag.accF >= 44){ if(!tryMovePiece(F[0], F[1])){ bDrag.accF = 0; break; } bDrag.accF -= 44; }
-  while(bDrag.accF <= -44){ if(!tryMovePiece(-F[0], -F[1])){ bDrag.accF = 0; break; } bDrag.accF += 44; }
+  bDrag.accX += dx; bDrag.accY += dy;
+  while(bDrag.accX >= 38){ rotatePiece(1); bDrag.accX -= 38; }
+  while(bDrag.accX <= -38){ rotatePiece(-1); bDrag.accX += 38; }
+  if(bDrag.accY >= 52 || bDrag.accY <= -52){ flipPiece(); bDrag.accY = 0; }
 }
 function blocksPointerUp(ev){
   if(!bDrag) return;
   const d = bDrag; bDrag = null; orbitDragging = false;
-  if(d.mode === 'move' && d.onPiece && d.moved <= 8 && curPiece && blocksRunning && !paused) rotatePiece();
+  if(d.moved > 8 || !blocksRunning || paused) return;
+  if(d.onGap) tryPlacePiece();          // chạm chỗ trống phát sáng = ghép vào
+  else if(d.onPiece) rotatePiece(1);    // chạm khối = xoay một nấc
 }
-/* Hàng nút điều khiển trò 2 (≥56px): hướng theo camera, bắt trục lưới */
-$("bLeft").onclick = () => { const s = snapAxis(camRightXZ()); tryMovePiece(-s[0], -s[1]); };
-$("bRight").onclick = () => { const s = snapAxis(camRightXZ()); tryMovePiece(s[0], s[1]); };
-$("bUp").onclick = () => { const s = snapAxis(camFwdXZ()); tryMovePiece(s[0], s[1]); };
-$("bDown").onclick = () => { const s = snapAxis(camFwdXZ()); tryMovePiece(-s[0], -s[1]); };
-$("bRot").onclick = () => rotatePiece();
-$("bDrop").onclick = () => hardDrop();
+/* Hàng nút điều khiển trò 2 (≥56px): xoay trái/phải, lật, gợi ý, ghép vào */
+$("bLeft").onclick = () => rotatePiece(-1);
+$("bRight").onclick = () => rotatePiece(1);
+$("bUp").onclick = () => flipPiece();
+$("bDown").onclick = () => hintPiece();
+$("bRot").onclick = () => tryPlacePiece();
+$("bDrop").onclick = () => tryPlacePiece();
 
 /* debug / verification hooks */
 window.__game = {
@@ -4161,32 +4213,42 @@ window.__game2 = {
   startRun(){ startBlocksRun(); },
   spawnPiece(type){ return spawnBlocksPiece(type); },
   move(dx, dz){ return tryMovePiece(dx, dz); },
-  rotate(){ return rotatePiece(); },
-  drop(){ hardDrop(); },
+  rotate(dir){ return rotatePiece(dir); },
+  flip(){ return flipPiece(); },
+  fit(){ return tryPlacePiece(); },
+  hint(){ return hintPiece(); },
+  fits(){ return pieceFits(); },
+  drop(){ return tryPlacePiece(); },
   setLayers(n){ bLayers = n; renderBlocksHUD(); },
-  /* lấp đầy lớp 0 trừ một lỗ 2×2 ở góc (0,0) — thả khối O vào là đủ lớp */
+  /* dựng sẵn lớp 0 trừ một lỗ 2×2 ở góc (0,0) — ghép khối O vào là xong */
   fillHole(){
     clearPit();
     for(let x = 0; x < PIT_N; x++) for(let z = 0; z < PIT_N; z++){
       if(x <= 1 && z <= 1) continue;
       setOcc(x, 0, z, 'PF');
     }
+    gapQueue = [{ type:'O', x:0, z:0, y:0 }];
+    bLayers = 0; bMistakes = 0;
     blocksRunning = true;
+    spawnBlocksPiece();
     renderBlocksHUD();
   },
   fillColumn(x, z, h){ for(let y = 0; y < h && y < PIT_H; y++) if(!occ[x][y][z]) setOcc(x, y, z, 'PF'); },
   state(){ return { mode: gameMode, blv, running: blocksRunning, layers: bLayers,
     target: BDEF[blv] ? BDEF[blv].target : 0, score: bScore, settled: occ ? settledCount() : 0,
     peak: occ ? peakHeight() : 0, elapsed: +bElapsed.toFixed(1), par: BDEF[blv] ? BDEF[blv].par : 0,
+    mistakes: bMistakes, gapsLeft: gapQueue.length,
     piece: curPiece ? { type: curPiece.type, px: curPiece.px, pz: curPiece.pz, h: +curPiece.h.toFixed(2),
+      fits: pieceFits(), anim: !!curPiece.anim,
       cells: curPiece.cells.map(c => [c[0], c[1]]) } : null }; },
   project2(){
     const v = new THREE.Vector3(); const pts = {};
     const toPx = () => ({ x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight) });
     [[-3.3,0,-3.3],[3.3,0,-3.3],[-3.3,0,3.3],[3.3,0,3.3]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['pit'+i] = toPx(); });
     [[-3,0.2,-3],[3,0.2,-3],[-3,0.2,3],[3,0.2,3]].forEach((p,i) => { v.set(p[0],p[1],p[2]).project(camera); pts['top'+i] = toPx(); });
-    v.set(0, SPAWN_H + 1, 0).project(camera); pts['spawn'] = toPx();
-    if(curPiece){ v.set(curPiece.px - 2.5 + 1, curPiece.h + 0.5, curPiece.pz - 2.5 + 1).project(camera); pts['piece'] = toPx(); }
+    v.set(PIECE_ANCHOR.x, PIECE_ANCHOR.y, PIECE_ANCHOR.z).project(camera); pts['spawn'] = toPx();
+    if(curPiece){ v.set(PIECE_ANCHOR.x, PIECE_ANCHOR.y, PIECE_ANCHOR.z).project(camera); pts['piece'] = toPx();
+      const g = curPiece.gap; v.set(g.x - 2.5 + 1, g.y + 0.5, g.z - 2.5 + 1).project(camera); pts['gap'] = toPx(); }
     return pts;
   }
 };
